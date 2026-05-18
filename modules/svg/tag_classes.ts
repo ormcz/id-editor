@@ -14,10 +14,23 @@ export function svgTagClasses<T>() {
     const statuses: string[] = Object.keys(osmLifecyclePrefixes);
     const secondaries = [
         'oneway', 'bridge', 'tunnel', 'barrier',
-        'surface', 'tracktype', 'footway', 'crossing', 'service', 'sport',
+        'surface', 'tracktype', 'footway', 'crossing', 'service', 'sport', 'usage',
         'public_transport', 'location', 'parking', 'golf', 'type', 'leisure',
-        'man_made', 'indoor', 'construction', 'proposed', 'bicycle', 'foot'
+        'man_made', 'indoor', 'construction', 'proposed', 'bicycle', 'foot',
     ];
+
+    const signalCategories: Record<string, string> = {
+        'main': 'main',
+        'main_repeated': 'main',
+        'combined': 'main',
+        'combined_repeated': 'main',
+        'distant': 'distant',
+        'distant_repeated': 'distant',
+        'shunting': 'shunting',
+        'shunting_repeated': 'shunting',
+        'speed_limit': 'speed',
+        'speed_limit_distant': 'speed'
+    };
 
     // this function is the default callback, but it can be overridden
     var _tags: TagGetter<any> = function(entity) { return entity.tags; };
@@ -123,6 +136,13 @@ export function svgTagClasses<T>() {
             if (!v || v === 'no' || k === primary) continue;
             classes.push('tag-' + k);
             classes.push('tag-' + k + '-' + v);
+        }
+
+        // add railway signal tags
+        for (let [key, cls] of Object.entries(signalCategories)) {
+            if (t[`railway:signal:${key}`]) {
+                classes.push(`tag-railway-signal-${cls}`);
+            }
         }
 
         // For highways, look for surface tagging..

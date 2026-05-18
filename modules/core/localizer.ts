@@ -8,6 +8,22 @@ import { utilArrayUniq } from '../util/array';
 import { presetsCdnUrl } from '../../config/id.js';
 import { utilSanitizeHTML } from '../util/sanitize';
 
+import RawCustomTranslations from '../custom_translations.json';
+
+function flattenTranslations(object: any, accumulator: Record<string, string> = {}, prefix = ''): Record<string, string> {
+    const prefixWithADot = prefix ? `${prefix}.` : '';
+    if (typeof object === 'object') {
+        for (let [key, value] of Object.entries(object)) {
+            flattenTranslations(value, accumulator, prefixWithADot + key);
+        }
+    } else {
+        accumulator[prefix] = object;
+    }
+    return accumulator;
+}
+
+const customTranslations = flattenTranslations(RawCustomTranslations);
+
 export type LanguagesJSON = {
     [localeCode: string]: {
         base?: string,
@@ -451,6 +467,13 @@ export class coreLocalizer {
             return {
                 texts: [replacements.default!],
                 locale: null
+            };
+        }
+
+        if (origStringId in customTranslations) {
+            return {
+                texts: [ customTranslations[origStringId] ],
+                locale: 'en'
             };
         }
 
