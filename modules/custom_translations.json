@@ -23,6 +23,8 @@
   },
   "issues": {
     "ormcz_usage_service_conflict": {
+      "title": "Conflicting Railway Usage/Service Tags",
+      "tip": "Find railways tagged with a conflicting usage and service combination",
       "message": "{feature} has both usage={usage} and service={service}, which conflicts",
       "reference": "A railway tagged usage=main or usage=branch should not also carry a service=* tag (service is only combined with usage=industrial, military, test, or tourism). Remove one of the two tags."
     }
