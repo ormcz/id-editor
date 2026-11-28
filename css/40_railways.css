@@ -61,6 +61,38 @@ path.line.stroke.tag-power.tag-power-catenary_portal {
     fill: #9aff96;
 }
 
+/* Czech Railway Signalling (Signs) proposal categories
+   https://wiki.openstreetmap.org/wiki/Proposal:Czech_Railway_Signalling_(Signs) */
+.custom_color_signals g.vertex.tag-railway-signal-minor .stroke,
+.custom_color_signals g.point.tag-railway-signal-minor .stroke {
+    fill: #ffb74d;
+}
+
+.custom_color_signals g.vertex.tag-railway-signal-stop .stroke,
+.custom_color_signals g.point.tag-railway-signal-stop .stroke {
+    fill: #ff6e6e;
+}
+
+.custom_color_signals g.vertex.tag-railway-signal-whistle .stroke,
+.custom_color_signals g.point.tag-railway-signal-whistle .stroke {
+    fill: #ba68c8;
+}
+
+.custom_color_signals g.vertex.tag-railway-signal-slope .stroke,
+.custom_color_signals g.point.tag-railway-signal-slope .stroke {
+    fill: #4dd0e1;
+}
+
+.custom_color_signals g.vertex.tag-railway-signal-electricity .stroke,
+.custom_color_signals g.point.tag-railway-signal-electricity .stroke {
+    fill: #fff176;
+}
+
+.custom_color_signals g.vertex.tag-railway-signal-misc .stroke,
+.custom_color_signals g.point.tag-railway-signal-misc .stroke {
+    fill: #bcaaa4;
+}
+
 
 
 

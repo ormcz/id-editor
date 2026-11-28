@@ -47,6 +47,7 @@ export function svgVertices(projection, context) {
         var z = (zoom < 17 ? 0 : zoom < 18 ? 1 : 2);
         var activeID = context.activeID();
         var base = context.history().base();
+        var forceSignalIcons = context.map().activeForceSignalIcons();
 
 
         function getIcon(d) {
@@ -59,6 +60,16 @@ export function svgVertices(projection, context) {
                 presetManager.match(entity, graph).icon;
 
             return icons[entity.id];
+        }
+
+
+        // the `force_signal_icons` map-data toggle shows railway=signal icons
+        // regardless of zoom, same way `custom_color_signals` forces color
+        // regardless of selection - see modules/renderer/map.js `activeForceSignalIcons`
+        function isForcedIconEntity(d) {
+            if (!forceSignalIcons) return false;
+            var entity = graph.entity(d.id);
+            return entity.tags.railway === 'signal';
         }
 
 
@@ -77,7 +88,7 @@ export function svgVertices(projection, context) {
                 var rads = radiuses[klass];
                 selection.selectAll('.' + klass)
                     .each(function(entity) {
-                        var i = z && getIcon(entity);
+                        var i = (z || isForcedIconEntity(entity)) && getIcon(entity);
                         var r = rads[i ? 3 : z];
 
                         // slightly increase the size of unconnected endpoints #3775
@@ -147,7 +158,7 @@ export function svgVertices(projection, context) {
         // Vertices with icons get a `use`.
         var iconUse = groups
             .selectAll('.icon')
-            .data(function data(d) { return zoom >= 17 && getIcon(d) ? [d] : []; }, fastEntityKey);
+            .data(function data(d) { return (zoom >= 17 || isForcedIconEntity(d)) && getIcon(d) ? [d] : []; }, fastEntityKey);
 
         // exit
         iconUse.exit()

@@ -32,7 +32,7 @@ export function rendererMap(context) {
         'move', 'drawn',
         'crossEditableZoom', 'hitMinZoom',
         'changeHighlighting', 'changeAreaFill',
-        'changeCustomColor'
+        'changeCustomColor', 'changeForceSignalIcons'
     );
     var projection = context.projection;
     var curtainProjection = context.curtainProjection;
@@ -1143,6 +1143,19 @@ export function rendererMap(context) {
             surface.classed(kind, map.activeCustomColor(kind));
         });
     }
+
+    map.activeForceSignalIcons = function(val) {
+        if (!arguments.length) return prefs('force_signal_icons') === 'yes' || false;
+
+        prefs('force_signal_icons', val ? 'yes' : 'no');
+        map.pan([0,0]);  // trigger a redraw
+        dispatch.call('changeForceSignalIcons', this);
+        return map;
+    };
+
+    map.toggleActiveForceSignalIcons = function() {
+        map.activeForceSignalIcons(!map.activeForceSignalIcons());
+    };
 
 
 

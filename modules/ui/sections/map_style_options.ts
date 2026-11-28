@@ -9,6 +9,9 @@ export type MapStyle = 'wireframe' | 'area_fill' | 'highlight_edits';
 export const CustomColorsKinds = [ 'custom_color_signals', 'custom_color_rails' ] as const;
 export type CustomColor = typeof CustomColorsKinds[number];
 
+export const SignalIconsKinds = [ 'force_signal_icons' ] as const;
+export type SignalIconsOption = typeof SignalIconsKinds[number];
+
 
 export function uiSectionMapStyleOptions(context: iD.Context) {
 
@@ -46,11 +49,20 @@ export function uiSectionMapStyleOptions(context: iD.Context) {
             .attr('class', 'layer-list layer-custom-color-list')
             .merge(container3)
             .call(drawListItems, CustomColorsKinds, 'checkbox', 'custom_color', toggleCustomColor, isActiveCustomColor);
+
+        const container4 = selection.selectAll<HTMLUListElement, any>('ul.layer-signal-icons-list')
+            .data([0]);
+
+        container4.enter()
+            .append('ul')
+            .attr('class', 'layer-list layer-signal-icons-list')
+            .merge(container4)
+            .call(drawListItems, SignalIconsKinds, 'checkbox', 'signal_icons', toggleForceSignalIcons, isActiveForceSignalIcons);
     }
 
     function drawListItems(
         selection: d3.Selection<HTMLUListElement>,
-        data: readonly (MapStyle | CustomColor)[],
+        data: readonly (MapStyle | CustomColor | SignalIconsOption)[],
         type: 'radio' | 'checkbox',
         name: string,
         change: any,
@@ -124,8 +136,17 @@ export function uiSectionMapStyleOptions(context: iD.Context) {
         return context.map().activeCustomColor(d) as boolean;
     }
 
+    function toggleForceSignalIcons(d3_event: Event) {
+        d3_event.preventDefault();
+        context.map().toggleActiveForceSignalIcons();
+    }
+
+    function isActiveForceSignalIcons() {
+        return context.map().activeForceSignalIcons() as boolean;
+    }
+
     context.map()
-        .on('changeHighlighting.ui_style, changeAreaFill.ui_style, changeCustomColor.ui_style', section.reRender);
+        .on('changeHighlighting.ui_style, changeAreaFill.ui_style, changeCustomColor.ui_style, changeForceSignalIcons.ui_style', section.reRender);
 
     return section;
 }

@@ -29,7 +29,23 @@ export function svgTagClasses<T>() {
         'shunting': 'shunting',
         'shunting_repeated': 'shunting',
         'speed_limit': 'speed',
-        'speed_limit_distant': 'speed'
+        'speed_limit_distant': 'speed',
+        // Czech Railway Signalling (Signs) proposal categories
+        // https://wiki.openstreetmap.org/wiki/Proposal:Czech_Railway_Signalling_(Signs)
+        'minor': 'minor',
+        'minor_distant': 'minor',
+        'stop': 'stop',
+        'station_distant': 'stop',
+        'whistle': 'whistle',
+        'slope': 'slope',
+        'electricity': 'electricity',
+        'train_protection': 'electricity',
+        'helper_engine': 'electricity',
+        'fouling_point': 'misc',
+        'snowplow': 'misc',
+        'rack': 'misc',
+        'wheel_scrubber': 'misc',
+        'station': 'misc'
     };
 
     // this function is the default callback, but it can be overridden
