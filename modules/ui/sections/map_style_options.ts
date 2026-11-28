@@ -6,7 +6,7 @@ import { uiSection } from '../section';
 
 export type MapStyle = 'wireframe' | 'area_fill' | 'highlight_edits';
 
-export const CustomColorsKinds = [ 'custom_color_signals', 'custom_color_rails' ] as const;
+export const CustomColorsKinds = [ 'custom_color_signals', 'custom_color_rails', 'custom_color_catenary' ] as const;
 export type CustomColor = typeof CustomColorsKinds[number];
 
 export const SignalIconsKinds = [ 'force_signal_icons' ] as const;

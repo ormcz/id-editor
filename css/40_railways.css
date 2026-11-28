@@ -94,6 +94,16 @@ path.line.stroke.tag-power.tag-power-catenary_portal {
 }
 
 
+.custom_color_catenary g.vertex.tag-power-catenary_mast .stroke,
+.custom_color_catenary g.point.tag-power-catenary_mast .stroke {
+    fill: #26a69a;
+}
+
+.custom_color_catenary path.line.stroke.tag-power.tag-power-catenary_portal {
+    stroke: #5c6bc0 !important;
+}
+
+
 
 
 path.line.shadow.tag-power.tag-railway-platform_edge {

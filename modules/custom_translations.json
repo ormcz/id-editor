@@ -10,6 +10,10 @@
     "custom_color_rails": {
       "description": "Color-code Rail Service Tag",
       "tooltip": "Assign different colors to common service & usage values"
+    },
+    "custom_color_catenary": {
+      "description": "Color-code Catenary",
+      "tooltip": "Distinguish catenary masts from catenary portals using different colors"
     }
   },
   "feature": {
