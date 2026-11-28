@@ -39,6 +39,13 @@ path.line.stroke.tag-power.tag-power-catenary_portal {
 /*    stroke: #a85b00;*/
 /*}*/
 
+/* usage=main/branch + service=* is a tagging conflict (see ormcz_usage_service_conflict) -
+   flag it in red instead of picking either color */
+.custom_color_rails path.line.stroke.tag-railway.tag-usage-main.tag-service,
+.custom_color_rails path.line.stroke.tag-railway.tag-usage-branch.tag-service {
+    stroke: #ff0000 !important;
+}
+
 
 
 .custom_color_signals g.vertex.tag-railway-signal-main .stroke,
