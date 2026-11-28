@@ -8,6 +8,7 @@ export * from './incline';
 export * from './localized';
 export * from './roadheight';
 export * from './roadspeed';
+export * from './speed_end';
 export * from './radio';
 export * from './restrictions';
 export * from './textarea';
@@ -53,6 +54,7 @@ import { uiFieldIncline } from './incline';
 import { uiFieldLocalized } from './localized';
 import { uiFieldRoadheight } from './roadheight';
 import { uiFieldRoadspeed } from './roadspeed';
+import { uiFieldSpeedEnd } from './speed_end';
 import { uiFieldRestrictions } from './restrictions';
 import { uiFieldTextarea } from './textarea';
 import { uiFieldWikidata } from './wikidata';
@@ -84,6 +86,7 @@ export var uiFields = {
     restrictions: uiFieldRestrictions,
     schedule: uiFieldSchedule,
     semiCombo: uiFieldSemiCombo,
+    speedEnd: uiFieldSpeedEnd,
     structureRadio: uiFieldStructureRadio,
     tel: uiFieldTel,
     text: uiFieldText,
