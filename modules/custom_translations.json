@@ -1,4 +1,7 @@
 {
+  "inspector": {
+    "permille_unit": "Per mille unit"
+  },
   "custom_color": {
     "custom_color_signals": {
       "description": "Color-code Signal Types",
