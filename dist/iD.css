@@ -6197,27 +6197,33 @@
 
 /* Field - incline
 ------------------------------------------------------- */
-.ideditor .form-field-input-incline input.incline-number {
+.ideditor .form-field-input-incline input.incline-number,
+.ideditor .form-field-input-inclineDown input.incline-number {
     flex-basis: 0;
     width: 0;
 }
-.ideditor .form-field-input-incline input.incline-unit {
+.ideditor .form-field-input-incline input.incline-unit,
+.ideditor .form-field-input-inclineDown input.incline-unit {
     flex: 0 1 auto;
     width: 40px;
     text-align: center;
     cursor: default;
 }
-.ideditor[dir='ltr'] .form-field-input-incline > input:first-of-type {
+.ideditor[dir='ltr'] .form-field-input-incline > input:first-of-type,
+.ideditor[dir='ltr'] .form-field-input-inclineDown > input:first-of-type {
     border-radius: 0 0 0 4px;
 }
-.ideditor[dir='rtl'] .form-field-input-incline > input:first-of-type {
+.ideditor[dir='rtl'] .form-field-input-incline > input:first-of-type,
+.ideditor[dir='rtl'] .form-field-input-inclineDown > input:first-of-type {
     border-radius: 0 0 4px 0;
 }
-.ideditor[dir='ltr'] .form-field-input-incline > input:last-of-type {
+.ideditor[dir='ltr'] .form-field-input-incline > input:last-of-type,
+.ideditor[dir='ltr'] .form-field-input-inclineDown > input:last-of-type {
     border-left: 0;
     border-radius: 0 0 4px 0;
 }
-.ideditor[dir='rtl'] .form-field-input-incline > input:last-of-type {
+.ideditor[dir='rtl'] .form-field-input-incline > input:last-of-type,
+.ideditor[dir='rtl'] .form-field-input-inclineDown > input:last-of-type {
     border-right: 0;
     border-radius: 0 0 0 4px;
 }

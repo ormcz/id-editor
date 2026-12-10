@@ -57,8 +57,9 @@ export function uiFieldSpeedEnd(field, context) {
             .merge(input);
 
         input
-            .on('change', change)
-            .on('blur', change);
+            .on('input', change(true))
+            .on('change', change())
+            .on('blur', change());
 
         unitInput = wrap.selectAll('input.speedend-unit')
             .data([0]);
@@ -87,7 +88,7 @@ export function uiFieldSpeedEnd(field, context) {
             _isImperial = (unit === 'mph');
         }
         updateInputState();
-        change();
+        change()();
     }
 
 
@@ -108,43 +109,45 @@ export function uiFieldSpeedEnd(field, context) {
     }
 
 
-    function change() {
-        var tag = {};
+    function change(onInput) {
+        return function() {
+            var tag = {};
 
-        if (_isEnd) {
-            tag[field.key] = END_VALUE;
-            dispatch.call('change', this, tag);
-            return;
-        }
-
-        var value = utilGetSetValue(input).trim();
-
-        if (value.toLowerCase() === END_VALUE) {
-            _isEnd = true;
-            updateInputState();
-            tag[field.key] = END_VALUE;
-            dispatch.call('change', this, tag);
-            return;
-        }
-
-        // don't override multiple values with blank string
-        if (!value && Array.isArray(_tags[field.key])) return;
-
-        if (!value) {
-            tag[field.key] = undefined;
-        } else {
-            var rawValue = likelyRawNumberFormat.test(value)
-                ? parseFloat(value)
-                : parseLocaleFloat(value);
-            if (isNaN(rawValue)) rawValue = value;
-            if (isNaN(rawValue) || !_isImperial) {
-                tag[field.key] = context.cleanTagValue(rawValue);
-            } else {
-                tag[field.key] = context.cleanTagValue(rawValue + ' mph');
+            if (_isEnd) {
+                tag[field.key] = END_VALUE;
+                dispatch.call('change', this, tag, onInput);
+                return;
             }
-        }
 
-        dispatch.call('change', this, tag);
+            var value = utilGetSetValue(input).trim();
+
+            if (value.toLowerCase() === END_VALUE) {
+                _isEnd = true;
+                updateInputState();
+                tag[field.key] = END_VALUE;
+                dispatch.call('change', this, tag, onInput);
+                return;
+            }
+
+            // don't override multiple values with blank string
+            if (!value && Array.isArray(_tags[field.key])) return;
+
+            if (!value) {
+                tag[field.key] = undefined;
+            } else {
+                var rawValue = likelyRawNumberFormat.test(value)
+                    ? parseFloat(value)
+                    : parseLocaleFloat(value);
+                if (isNaN(rawValue)) rawValue = value;
+                if (isNaN(rawValue) || !_isImperial) {
+                    tag[field.key] = onInput ? rawValue : context.cleanTagValue(rawValue);
+                } else {
+                    tag[field.key] = onInput ? rawValue + ' mph' : context.cleanTagValue(rawValue + ' mph');
+                }
+            }
+
+            dispatch.call('change', this, tag, onInput);
+        };
     }
 
 

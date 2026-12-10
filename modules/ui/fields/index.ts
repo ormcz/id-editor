@@ -5,6 +5,7 @@ export * from './access';
 export * from './address';
 export * from './directional_combo';
 export * from './incline';
+export * from './incline_down';
 export * from './localized';
 export * from './roadheight';
 export * from './roadspeed';
@@ -51,6 +52,7 @@ import { uiFieldAccess } from './access';
 import { uiFieldAddress } from './address';
 import { uiFieldDirectionalCombo } from './directional_combo';
 import { uiFieldIncline } from './incline';
+import { uiFieldInclineDown } from './incline_down';
 import { uiFieldLocalized } from './localized';
 import { uiFieldRoadheight } from './roadheight';
 import { uiFieldRoadspeed } from './roadspeed';
@@ -73,10 +75,9 @@ export var uiFields = {
     email: uiFieldEmail,
     identifier: uiFieldIdentifier,
     incline: uiFieldIncline,
+    inclineDown: uiFieldInclineDown,
     integer: uiFieldInteger,
     localized: uiFieldLocalized,
-    roadheight: uiFieldRoadheight,
-    roadspeed: uiFieldRoadspeed,
     manyCombo: uiFieldManyCombo,
     multiCombo: uiFieldMultiCombo,
     networkCombo: uiFieldNetworkCombo,
@@ -84,6 +85,8 @@ export var uiFields = {
     onewayCheck: uiFieldOnewayCheck,
     radio: uiFieldRadio,
     restrictions: uiFieldRestrictions,
+    roadheight: uiFieldRoadheight,
+    roadspeed: uiFieldRoadspeed,
     schedule: uiFieldSchedule,
     semiCombo: uiFieldSemiCombo,
     speedEnd: uiFieldSpeedEnd,
