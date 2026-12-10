@@ -180,13 +180,26 @@ export function svgVertices(projection, context) {
         iconUse.exit()
             .remove();
 
+        // vacancy detection icons are bare linework padded generously to avoid
+        // overflowing the much larger sidebar preset-icon circle (see
+        // preset_icon.js), so at the default in-circle box size their content
+        // renders too small here - give them a bigger box so the rendered
+        // content ends up comparably sized to how it looks in the sidebar
+        function inCircleIconSize(d) {
+            var entity = graph.entity(d.id);
+            return entity.tags.railway === 'vacancy_detection' ? 16 : 12;
+        }
+
         // enter
         iconUse.enter()
             .append('use')
             .attr('class', 'icon')
-            .attr('width', '12px')
-            .attr('height', '12px')
-            .attr('transform', 'translate(-6, -6)')
+            .attr('width', function(d) { return inCircleIconSize(d) + 'px'; })
+            .attr('height', function(d) { return inCircleIconSize(d) + 'px'; })
+            .attr('transform', function(d) {
+                var s = inCircleIconSize(d);
+                return 'translate(' + (-s / 2) + ', ' + (-s / 2) + ')';
+            })
             .attr('xlink:href', function(d) {
                 var picon = getIcon(d);
                 return picon ? '#' + picon : '';
