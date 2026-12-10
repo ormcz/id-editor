@@ -193,6 +193,18 @@ export function svgVertices(projection, context) {
             });
 
 
+        // a railway=signal vertex's own distinctive preset icon, or null if it
+        // didn't match a specific sign (just the generic fallback preset) -
+        // nothing to float above the dot in that case, since the dot already
+        // shows that same generic icon via `getIcon` above
+        function getDistinctiveSignalIcon(d) {
+            var entity = graph.entity(d.id);
+            if (entity.tags.railway !== 'signal') return null;
+            var picon = presetManager.match(entity, graph).icon;
+            return picon && picon !== 'temaki-railway_signals' ? picon : null;
+        }
+
+
         // Signal icon overlay - when the "Show Signal Icons" toggle is on, draw
         // each railway=signal vertex's own distinctive preset icon above the dot,
         // at the icon's own native size (read from its viewBox, not forced into
@@ -202,9 +214,7 @@ export function svgVertices(projection, context) {
         var signalIconOverlay = groups
             .selectAll('.signal-icon-overlay')
             .data(function data(d) {
-                if (!showSignalIcons) return [];
-                var entity = graph.entity(d.id);
-                return entity.tags.railway === 'signal' ? [d] : [];
+                return showSignalIcons && getDistinctiveSignalIcon(d) ? [d] : [];
             }, fastEntityKey);
 
         // exit
@@ -216,8 +226,7 @@ export function svgVertices(projection, context) {
             .append('use')
             .attr('class', 'signal-icon-overlay')
             .attr('xlink:href', function(d) {
-                var entity = graph.entity(d.id);
-                var picon = presetManager.match(entity, graph).icon;
+                var picon = getDistinctiveSignalIcon(d);
                 return picon ? '#' + picon : '';
             });
 
@@ -225,8 +234,7 @@ export function svgVertices(projection, context) {
         // plus any already present from a prior update)
         groups.selectAll('.signal-icon-overlay')
             .each(function(d) {
-                var entity = graph.entity(d.id);
-                var picon = presetManager.match(entity, graph).icon;
+                var picon = getDistinctiveSignalIcon(d);
                 var size = picon && getIconSize(picon);
                 var w = size ? size.width : 12;
                 var h = size ? size.height : 12;

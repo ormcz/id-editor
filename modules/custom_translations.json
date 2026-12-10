@@ -13,7 +13,7 @@
     },
     "custom_color_catenary": {
       "description": "Color-code Catenary",
-      "tooltip": "Distinguish catenary masts from catenary portals using different colors"
+      "tooltip": "Highlight catenary masts and portals in a single color to make them easier to spot"
     }
   },
   "feature": {

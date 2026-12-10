@@ -288,7 +288,7 @@ export function uiPresetIcon() {
     }
   }
 
-  function renderSvgIcon(container, picon, geom, isFramed, category, tagClasses) {
+  function renderSvgIcon(container, picon, geom, isFramed, category, tagClasses, isUnframedSignal) {
     const isMaki = picon && /^maki-/.test(picon);
     const isTemaki = picon && /^temaki-/.test(picon);
     const isFa = picon && /^fa[srb]-/.test(picon);
@@ -312,6 +312,7 @@ export function uiPresetIcon() {
       .attr('class', 'preset-icon ' + (geom ? geom + '-geom' : ''))
       .classed('category', category)
       .classed('framed', isFramed)
+      .classed('signal-icon-unframed', isUnframedSignal)
       .classed('preset-icon-iD', isiDIcon);
 
     icon.selectAll('svg')
@@ -385,8 +386,13 @@ export function uiPresetIcon() {
     const picon = getIcon(p, geom);
     const isCategory = !p.setTags;
     const isSignal = !isCategory && p.tags && p.tags.railway === 'signal';
+    // the fallback railway/signal.json preset (no specific sign matched) uses this
+    // icon - treat it like any other vertex preset (framed, circle); only the
+    // distinctive per-sign icons skip the frame/circle
+    const isDefaultSignalIcon = isSignal && picon === 'temaki-railway_signals';
+    const isUnframedSignal = isSignal && !isDefaultSignalIcon && geom === 'vertex';
     const drawPoint = false;
-    const drawVertex = picon !== null && geom === 'vertex' && !isSignal;
+    const drawVertex = picon !== null && geom === 'vertex' && !isUnframedSignal;
     const drawLine = picon && geom === 'line' && !isFallback && !isCategory;
     const drawArea = picon && geom === 'area' && !isFallback && !isCategory;
     const drawRoute = picon && geom === 'route';
@@ -420,7 +426,7 @@ export function uiPresetIcon() {
     renderSquareFill(container, drawArea, tagClasses);
     renderLine(container, drawLine, tagClasses);
     renderRoute(container, drawRoute, p);
-    renderSvgIcon(container, picon, geom, isFramed, isCategory, tagClasses);
+    renderSvgIcon(container, picon, geom, isFramed, isCategory, tagClasses, isUnframedSignal);
     renderImageIcon(container, imageURL);
   }
 

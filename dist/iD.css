@@ -2065,11 +2065,11 @@
 
 .ideditor .custom_color_catenary g.vertex.tag-power-catenary_mast .stroke,
 .ideditor .custom_color_catenary g.point.tag-power-catenary_mast .stroke {
-    fill: #26a69a;
+    fill: #00e5ff;
 }
 
 .ideditor .custom_color_catenary path.line.stroke.tag-power.tag-power-catenary_portal {
-    stroke: #5c6bc0 !important;
+    stroke: #00e5ff !important;
 }
 
 
@@ -5199,6 +5199,12 @@
 .ideditor .preset-icon-iD.framed.line-geom:not(.category) .icon,
 .ideditor .preset-icon-iD.framed.route-geom .icon {
     transform: translateY(-30%) scale(0.74);
+}
+/* signal presets with their own distinctive icon skip the circle frame (the
+   shapes don't need it - they're already recognizable signs), but still want
+   some breathing room instead of filling the icon box edge-to-edge */
+.ideditor .preset-icon-iD.signal-icon-unframed .icon {
+    transform: scale(0.82);
 }
 .ideditor .preset-icon-container.fallback .preset-icon .icon {
     transform: scale(0.5) !important;

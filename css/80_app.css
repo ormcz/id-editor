@@ -1229,6 +1229,12 @@ summary.hide-toggle::-webkit-details-marker {
 .preset-icon-iD.framed.route-geom .icon {
     transform: translateY(-30%) scale(0.74);
 }
+/* signal presets with their own distinctive icon skip the circle frame (the
+   shapes don't need it - they're already recognizable signs), but still want
+   some breathing room instead of filling the icon box edge-to-edge */
+.preset-icon-iD.signal-icon-unframed .icon {
+    transform: scale(0.82);
+}
 .preset-icon-container.fallback .preset-icon .icon {
     transform: scale(0.5) !important;
 }
