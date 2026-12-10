@@ -13,19 +13,24 @@ export function uiFieldSpeedEnd(field, context) {
     var unitInput = d3_select(null);
     var input = d3_select(null);
     var _tags;
+    var _isImperial = false;
     var _isEnd = false;
     var formatFloat = localizer.floatFormatter(localizer.languageCode());
     var parseLocaleFloat = localizer.floatParser(localizer.languageCode());
 
     var metricValues = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+    var imperialValues = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
 
     var speedCombo = uiCombobox(context, 'speedend')
         .data(metricValues.map(comboValues));
+    var unitCombo = uiCombobox(context, 'speedend-unit')
+        .data(['km/h', 'mph', END_VALUE].map(comboValues));
 
     function comboValues(d) {
+        var value = typeof d === 'number' ? formatFloat(d) : d;
         return {
-            value: formatFloat(d),
-            title: formatFloat(d)
+            value: value,
+            title: value
         };
     }
 
@@ -55,38 +60,45 @@ export function uiFieldSpeedEnd(field, context) {
             .on('change', change)
             .on('blur', change);
 
-        unitInput = wrap.selectAll('select.speedend-unit')
+        unitInput = wrap.selectAll('input.speedend-unit')
             .data([0]);
 
-        var unitInputEnter = unitInput.enter()
-            .append('select')
+        unitInput = unitInput.enter()
+            .append('input')
+            .attr('type', 'text')
             .attr('class', 'speedend-unit')
-            .attr('aria-label', t('inspector.speed_unit'));
-
-        unitInputEnter.append('option')
-            .attr('value', 'km/h')
-            .text('km/h');
-
-        unitInputEnter.append('option')
-            .attr('value', END_VALUE)
-            .text(END_VALUE);
-
-        unitInput = unitInputEnter.merge(unitInput);
+            .attr('aria-label', t('inspector.speed_unit'))
+            .call(utilNoAuto)
+            .call(unitCombo)
+            .merge(unitInput);
 
         unitInput
+            .on('blur', changeUnit)
             .on('change', changeUnit);
     }
 
 
     function changeUnit() {
-        _isEnd = (utilGetSetValue(unitInput) === END_VALUE);
+        var unit = utilGetSetValue(unitInput);
+        if (unit === END_VALUE) {
+            _isEnd = true;
+        } else {
+            _isEnd = false;
+            _isImperial = (unit === 'mph');
+        }
         updateInputState();
         change();
     }
 
 
+    function setUnitSuggestions() {
+        speedCombo.data((_isImperial ? imperialValues : metricValues).map(comboValues));
+    }
+
+
     function updateInputState() {
-        unitInput.property('value', _isEnd ? END_VALUE : 'km/h');
+        setUnitSuggestions();
+        utilGetSetValue(unitInput, _isEnd ? END_VALUE : (_isImperial ? 'mph' : 'km/h'));
         input
             .classed('disabled', _isEnd)
             .attr('readonly', _isEnd ? 'readonly' : null);
@@ -125,7 +137,11 @@ export function uiFieldSpeedEnd(field, context) {
                 ? parseFloat(value)
                 : parseLocaleFloat(value);
             if (isNaN(rawValue)) rawValue = value;
-            tag[field.key] = context.cleanTagValue(rawValue);
+            if (isNaN(rawValue) || !_isImperial) {
+                tag[field.key] = context.cleanTagValue(rawValue);
+            } else {
+                tag[field.key] = context.cleanTagValue(rawValue + ' mph');
+            }
         }
 
         dispatch.call('change', this, tag);
@@ -144,11 +160,15 @@ export function uiFieldSpeedEnd(field, context) {
             if (_isEnd) {
                 value = '';
             } else if (rawValue) {
+                _isImperial = (typeof rawValue === 'string' && rawValue.indexOf('mph') >= 0);
                 value = parseInt(rawValue, 10);
                 value = isNaN(value) ? rawValue : formatFloat(value);
+            } else {
+                _isImperial = false;
             }
         } else {
             _isEnd = false;
+            _isImperial = false;
         }
 
         updateInputState();

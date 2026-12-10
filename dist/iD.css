@@ -6175,7 +6175,7 @@
 .ideditor .form-field-input-speedEnd input.speedend-number.disabled {
     color: #999;
 }
-.ideditor .form-field-input-speedEnd select.speedend-unit {
+.ideditor .form-field-input-speedEnd input.speedend-unit {
     flex: 0 1 auto;
     width: 80px;
 }
@@ -6185,11 +6185,11 @@
 .ideditor[dir='rtl'] .form-field-input-speedEnd > input:first-of-type {
     border-radius: 0 0 4px 0;
 }
-.ideditor[dir='ltr'] .form-field-input-speedEnd > select:last-of-type {
+.ideditor[dir='ltr'] .form-field-input-speedEnd > input:last-of-type {
     border-left: 0;
     border-radius: 0 0 4px 0;
 }
-.ideditor[dir='rtl'] .form-field-input-speedEnd > select:last-of-type {
+.ideditor[dir='rtl'] .form-field-input-speedEnd > input:last-of-type {
     border-right: 0;
     border-radius: 0 0 0 4px;
 }
