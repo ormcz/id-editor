@@ -1235,6 +1235,13 @@ summary.hide-toggle::-webkit-details-marker {
 .preset-icon-iD.signal-icon-unframed .icon {
     transform: scale(0.82);
 }
+/* vacancy detection icons are bare linework with no self-contained frame of
+   their own, so as an unframed point they'd otherwise fill the icon box
+   edge-to-edge like signal-icon-unframed above - give them the same breathing
+   room */
+.preset-icon-iD.point-geom .icon.tag-railway-vacancy_detection {
+    transform: scale(0.82);
+}
 .preset-icon-container.fallback .preset-icon .icon {
     transform: scale(0.5) !important;
 }
