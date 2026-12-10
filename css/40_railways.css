@@ -138,6 +138,14 @@ path.line.stroke.tag-railway.tag-railway-platform_edge {
 .preset-icon .icon.tag-railway {
     color: #555;
 }
+/* vacancy detection icons are bare monochrome linework (no baked-in
+   background of their own), so unlike most other railway icons they
+   need to track the theme's text color to stay visible against both
+   the always-light-in-light/dark-in-dark framed circle and the
+   unframed point's panel background */
+.preset-icon .icon.tag-railway.tag-railway-vacancy_detection {
+    color: var(--text-color);
+}
 
 /* lines */
 /* narrow widths */
