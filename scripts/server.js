@@ -26,7 +26,7 @@ const server = http.createServer((request, response) => {
       source: '**',
       headers: [{
         key : 'Cache-Control',
-        value : 'no-cache'
+        value : 'no-store'
       }]
     }]
   });

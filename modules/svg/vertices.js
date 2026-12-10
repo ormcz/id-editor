@@ -47,7 +47,8 @@ export function svgVertices(projection, context) {
         var z = (zoom < 17 ? 0 : zoom < 18 ? 1 : 2);
         var activeID = context.activeID();
         var base = context.history().base();
-        var forceSignalIcons = context.map().activeForceSignalIcons();
+        var showSignalIcons = context.map().activeForceSignalIcons();
+        var signalIconSizes = {};
 
 
         function getIcon(d) {
@@ -55,21 +56,36 @@ export function svgVertices(projection, context) {
             var entity = graph.entity(d.id);
             if (entity.id in icons) return icons[entity.id];
 
-            icons[entity.id] =
-                entity.hasInterestingTags() &&
-                presetManager.match(entity, graph).icon;
+            // all railway=signal vertices share one generic icon on the map,
+            // regardless of which specific signal preset matches - the preset's
+            // own distinctive icon is reserved for the sidebar / preset picker,
+            // and (when enabled) the `signalIconOverlay` drawn above the vertex
+            icons[entity.id] = entity.tags.railway === 'signal'
+                ? 'temaki-railway_signals'
+                : entity.hasInterestingTags() && presetManager.match(entity, graph).icon;
 
             return icons[entity.id];
         }
 
 
-        // the `force_signal_icons` map-data toggle shows railway=signal icons
-        // regardless of zoom, same way `custom_color_signals` forces color
-        // regardless of selection - see modules/renderer/map.js `activeForceSignalIcons`
-        function isForcedIconEntity(d) {
-            if (!forceSignalIcons) return false;
-            var entity = graph.entity(d.id);
-            return entity.tags.railway === 'signal';
+        // look up a sprite symbol's own authored size from its viewBox, so the
+        // signal icon overlay can render each icon at its real relative size
+        // instead of forcing every icon into the same square, per request
+        function getIconSize(iconId) {
+            if (iconId in signalIconSizes) return signalIconSizes[iconId];
+
+            var size = null;
+            var symbol = document.getElementById(iconId);
+            var viewBox = symbol && symbol.getAttribute('viewBox');
+            if (viewBox) {
+                var parts = viewBox.trim().split(/\s+/).map(Number);
+                if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+                    size = { width: parts[2], height: parts[3] };
+                }
+            }
+
+            signalIconSizes[iconId] = size;
+            return size;
         }
 
 
@@ -88,7 +104,7 @@ export function svgVertices(projection, context) {
                 var rads = radiuses[klass];
                 selection.selectAll('.' + klass)
                     .each(function(entity) {
-                        var i = (z || isForcedIconEntity(entity)) && getIcon(entity);
+                        var i = z && getIcon(entity);
                         var r = rads[i ? 3 : z];
 
                         // slightly increase the size of unconnected endpoints #3775
@@ -158,7 +174,7 @@ export function svgVertices(projection, context) {
         // Vertices with icons get a `use`.
         var iconUse = groups
             .selectAll('.icon')
-            .data(function data(d) { return (zoom >= 17 || isForcedIconEntity(d)) && getIcon(d) ? [d] : []; }, fastEntityKey);
+            .data(function data(d) { return zoom >= 17 && getIcon(d) ? [d] : []; }, fastEntityKey);
 
         // exit
         iconUse.exit()
@@ -174,6 +190,50 @@ export function svgVertices(projection, context) {
             .attr('xlink:href', function(d) {
                 var picon = getIcon(d);
                 return picon ? '#' + picon : '';
+            });
+
+
+        // Signal icon overlay - when the "Show Signal Icons" toggle is on, draw
+        // each railway=signal vertex's own distinctive preset icon above the dot,
+        // at the icon's own native size (read from its viewBox, not forced into
+        // a fixed square like the generic in-circle icon above), so differently
+        // sized real-world signs render as differently sized icons. Clickable:
+        // it's bound to the same datum as the vertex, so it hit-tests the same way.
+        var signalIconOverlay = groups
+            .selectAll('.signal-icon-overlay')
+            .data(function data(d) {
+                if (!showSignalIcons) return [];
+                var entity = graph.entity(d.id);
+                return entity.tags.railway === 'signal' ? [d] : [];
+            }, fastEntityKey);
+
+        // exit
+        signalIconOverlay.exit()
+            .remove();
+
+        // enter
+        signalIconOverlay.enter()
+            .append('use')
+            .attr('class', 'signal-icon-overlay')
+            .attr('xlink:href', function(d) {
+                var entity = graph.entity(d.id);
+                var picon = presetManager.match(entity, graph).icon;
+                return picon ? '#' + picon : '';
+            });
+
+        // size/position every overlay icon currently in the DOM (entered just above,
+        // plus any already present from a prior update)
+        groups.selectAll('.signal-icon-overlay')
+            .each(function(d) {
+                var entity = graph.entity(d.id);
+                var picon = presetManager.match(entity, graph).icon;
+                var size = picon && getIconSize(picon);
+                var w = size ? size.width : 12;
+                var h = size ? size.height : 12;
+                d3_select(this)
+                    .attr('width', w)
+                    .attr('height', h)
+                    .attr('transform', 'translate(' + (-w / 2) + ', ' + (-(h + 10)) + ')');
             });
 
 
