@@ -90,17 +90,6 @@
 }
 
 /*
- * 1. Addresses box sizing set to `content-box` in IE 8/9.
- * 2. Removes excess padding in IE 8/9.
- */
-
-.ideditor input[type="checkbox"],
-.ideditor input[type="radio"] {
-    box-sizing: border-box; /* 1 */
-    padding: 0; /* 2 */
-}
-
-/*
  * 1. Addresses `appearance` set to `searchfield` in Safari 5 and Chrome.
  * 2. Addresses `box-sizing` set to `border-box` in Safari 5 and Chrome
  *    (include `-moz` to future-proof).
@@ -158,8 +147,8 @@
     --outset-color: #fcfcfc; /* brighter than --border-color with white */
     --shadow-color: #bbb; /* mix 91.5% of --border-color with black */
     --text-color: #333;
-    --link-color: #7092ff;
-    --link-focus-color: #597be7;
+    --link-color: #2b4dc5;
+    --link-focus-color: #22409e;
     --muted-text-color: #aaa;
     --transparent-text-color: #2223;
     --transparent-text-emphasis-color: #0007;
@@ -346,14 +335,14 @@
     fill: none;
 }
 
-/* IE/Edge needs these overrides for markers to show up */
+/* Edge needs these overrides for markers to show up */
 .ideditor .layer-osm path.oneway-marker-path          { fill: #000; }
 .ideditor .layer-osm path.sided-marker-natural-path   { fill: rgb(170, 170, 170); }
 .ideditor .layer-osm path.sided-marker-coastline-path { fill: #77dede; }
 .ideditor .layer-osm path.sided-marker-barrier-path   { fill: #ddd; }
 .ideditor .layer-osm path.sided-marker-man_made-path  { fill: #fff; }
 
-/* IE/Edge rule for <use> marker style */
+/* Edge rule for <use> marker style */
 .ideditor .layer-osm path.viewfield-marker-path {
     fill: #333;
     fill-opacity: 0.75;
@@ -361,7 +350,7 @@
     stroke-width: 0.5px;
     stroke-opacity: 0.75;
 }
-.ideditor .fill-wireframe .layer-osm path.viewfield-marker-path {   /* IE/Edge rule for <use> marker style */
+.ideditor .fill-wireframe .layer-osm path.viewfield-marker-path {   /* Edge rule for <use> marker style */
     fill: none;
 }
 
@@ -525,6 +514,25 @@
 
 .ideditor g.vertex.selected .shadow {
     fill-opacity: 0.7;
+}
+
+/* circle to visualize radius/diameter */
+.ideditor g.point .radius,
+.ideditor g.vertex .radius {
+    fill: #333;
+    fill-opacity: 0.6;
+    stroke: #fff;
+    stroke-width: 0.5px;
+    stroke-opacity: 0.75;
+}
+
+.ideditor .fill-wireframe g.point .radius,
+.ideditor .fill-wireframe g.vertex .radius {
+    fill: none;
+}
+.ideditor .surface.tr g.point .radius,
+.ideditor .surface.tr g.vertex .radius {
+    display: none;
 }
 
 
@@ -1654,7 +1662,6 @@
 .ideditor path.line.stroke.tag-public_transport-platform,
 .ideditor path.line.stroke.tag-highway-platform,
 .ideditor path.line.stroke.tag-railway-platform,
-.ideditor path.line.stroke.tag-railway-platform_edge,
 .ideditor path.line.stroke.tag-man_made-pier {
     stroke: #dca;
 }
@@ -1927,11 +1934,6 @@
 }
 
 /* wide aeroways (runway) */
-.ideditor .preset-icon .icon.tag-aeroway-runway,
-.ideditor .preset-icon .icon.tag-runway {
-    color: #444;
-    fill: #000;
-}
 .ideditor path.line.shadow.tag-aeroway-runway {
     stroke-width: 20;
 }
@@ -1961,153 +1963,6 @@
     stroke-dasharray: 0, 14, 8, 14;
 }
 /* railways */
-.ideditor path.line.shadow.tag-power.tag-power-catenary_portal {
-    stroke-width: 14 !important;
-}
-
-.ideditor path.line.casing.tag-power.tag-power-catenary_portal {
-    stroke: #666;
-    stroke-linecap: butt;
-    stroke-width: 6 !important;
-}
-
-.ideditor path.line.stroke.tag-power.tag-power-catenary_portal {
-    stroke-linecap: butt;
-    stroke-width: 3;
-}
-
-
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-usage.tag-usage-main {
-    stroke: #ff8800;
-}
-
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-usage.tag-usage-branch {
-    stroke: #f6ff00;
-}
-
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-service.tag-service-yard {
-    stroke: #00ffff;
-}
-
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-service.tag-service-siding {
-    stroke: #00ff00;
-}
-
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-service.tag-service-crossover {
-    stroke: #e15aff;
-}
-
-/*.custom_color_rails path.line.stroke.tag-railway.tag-service.tag-service-spur {*/
-/*    stroke: #a85b00;*/
-/*}*/
-
-/* usage=main/branch + service=* is a tagging conflict (see ormcz_usage_service_conflict) -
-   flag it in red instead of picking either color */
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-usage-main.tag-service,
-.ideditor .custom_color_rails path.line.stroke.tag-railway.tag-usage-branch.tag-service {
-    stroke: #ff0000 !important;
-}
-
-
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-main .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-main .stroke {
-    fill: #ff9292 !important;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-distant .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-distant .stroke {
-    fill: #f1ff7b !important;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-shunting .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-shunting .stroke {
-    fill: #96bcff;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-speed .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-speed .stroke {
-    fill: #9aff96;
-}
-
-/* Czech Railway Signalling (Signs) proposal categories
-   https://wiki.openstreetmap.org/wiki/Proposal:Czech_Railway_Signalling_(Signs) */
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-minor .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-minor .stroke {
-    fill: #ffb74d;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-stop .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-stop .stroke {
-    fill: #ff6e6e;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-whistle .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-whistle .stroke {
-    fill: #ba68c8;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-slope .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-slope .stroke {
-    fill: #4dd0e1;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-electricity .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-electricity .stroke {
-    fill: #fff176;
-}
-
-.ideditor .custom_color_signals g.vertex.tag-railway-signal-misc .stroke,
-.ideditor .custom_color_signals g.point.tag-railway-signal-misc .stroke {
-    fill: #bcaaa4;
-}
-
-
-.ideditor .custom_color_catenary g.vertex.tag-power-catenary_mast .stroke,
-.ideditor .custom_color_catenary g.point.tag-power-catenary_mast .stroke {
-    fill: #00e5ff;
-}
-
-.ideditor .custom_color_catenary path.line.stroke.tag-power.tag-power-catenary_portal {
-    stroke: #00e5ff !important;
-}
-
-
-
-
-.ideditor path.line.shadow.tag-power.tag-railway-platform_edge {
-    stroke-width: 14;
-}
-
-.ideditor path.line.casing.tag-railway.tag-railway-platform_edge {
-    stroke: #666;
-    stroke-linecap: butt;
-    stroke-width: 6;
-}
-
-.ideditor path.line.stroke.tag-railway.tag-railway-platform_edge {
-    stroke: #32d60d;
-    stroke-linecap: butt;
-    stroke-width: 3;
-}
-
-
-/* defaults */
-.ideditor .preset-icon .icon.tag-railway.other-line {
-    color: #fff;
-    fill: #777;
-}
-.ideditor .preset-icon .icon.tag-railway {
-    color: #555;
-}
-/* vacancy detection icons are bare monochrome linework (no baked-in
-   background of their own), so unlike most other railway icons they
-   need to track the theme's text color to stay visible against both
-   the always-light-in-light/dark-in-dark framed circle and the
-   unframed point's panel background */
-.ideditor .preset-icon .icon.tag-railway.tag-railway-vacancy_detection {
-    color: var(--text-color);
-}
 
 /* lines */
 /* narrow widths */
@@ -2141,7 +1996,6 @@
     stroke-dasharray: 6;
 }
 
-.ideditor path.line.casing.tag-railway.tag-railway-platform_edge,
 .ideditor path.line.casing.tag-railway.tag-railway-platform {
     stroke-width: 0;
 }
@@ -2150,12 +2004,33 @@
     stroke-dasharray: none;
 }
 
+/* platform edges are usually on the outline of platform areas,
+   render them distinctly so that they stand out from the area stroke */
+.ideditor path.line.casing.tag-railway.tag-railway-platform_edge {
+    stroke-width: 6;
+}
+.ideditor path.line.stroke.tag-railway.tag-railway-platform_edge {
+    stroke-width: 3;
+}
+.ideditor .low-zoom path.line.casing.tag-railway.tag-railway-platform_edge {
+    stroke-width: 4;
+}
+.ideditor .low-zoom path.line.stroke.tag-railway.tag-railway-platform_edge {
+    stroke-width: 2;
+}
+
 /* styles */
 .ideditor path.line.casing.tag-railway {
     stroke: #555;
 }
 .ideditor path.line.stroke.tag-railway {
     stroke: #eee;
+}
+.ideditor path.line.stroke.tag-railway.tag-railway-platform_edge {
+    stroke: #fd3;
+}
+.ideditor .preset-icon-container path.line.stroke.tag-railway.tag-railway-platform_edge {
+    stroke-dasharray: none;
 }
 
 .ideditor .preset-icon .icon.tag-railway.tag-status {
@@ -2187,8 +2062,7 @@
 }
 .ideditor path.line.casing.tag-railway.tag-service {
     stroke: #666;
-}
-/* waterways */
+}/* waterways */
 
 /* defaults */
 .ideditor .preset-icon .icon.tag-waterway.other-line {
@@ -2291,6 +2165,16 @@
 }
 
 
+/* dam */
+.ideditor path.line.casing.tag-waterway-dam {
+    stroke: #444;
+    stroke-width: 10;
+}
+.ideditor path.line.stroke.tag-waterway-dam {
+    stroke-width: 8;
+}
+
+
 /* ditch */
 .ideditor .preset-icon .icon.tag-waterway-ditch {
     color: #39a;
@@ -2374,24 +2258,29 @@
     color: #58a9ed;
     fill: #fff;
 }
-.ideditor path.line.shadow.tag-route-ferry {
+.ideditor path.line.shadow.tag-route-ferry,
+.ideditor path.line.shadow.tag-railway-ferry {
     stroke-width: 16;
 }
-.ideditor path.line.stroke.tag-route-ferry {
+.ideditor path.line.stroke.tag-route-ferry,
+.ideditor path.line.stroke.tag-railway-ferry {
     stroke: #58a9ed;
     stroke-width: 3;
     stroke-linecap: butt;
     stroke-dasharray: 12,8;
 }
-.ideditor .low-zoom path.line.shadow.tag-route-ferry {
+.ideditor .low-zoom path.line.shadow.tag-route-ferry,
+.ideditor .low-zoom path.line.shadow.tag-railway-ferry {
     stroke-width: 12;
 }
 .ideditor .low-zoom path.line.stroke.tag-route-ferry,
+.ideditor .low-zoom path.line.stroke.tag-railway-ferry,
 .ideditor .preset-icon-container path.line.stroke.tag-route-ferry {
     stroke-width: 2;
     stroke-dasharray: 6,4;
 }
-.ideditor path.line.casing.tag-route-ferry {
+.ideditor path.line.casing.tag-route-ferry,
+.ideditor path.line.casing.tag-railway-ferry {
     stroke: none;
 }
 
@@ -2660,6 +2549,18 @@
 }
 
 
+/* fords */
+.ideditor path.line.stroke.tag-highway.tag-ford {
+    stroke-opacity: 0.7;
+}
+.ideditor path.line.casing.tag-highway.tag-ford {
+    stroke: rgba(119, 221, 221, 0.6);
+    stroke-opacity: 0.5;
+    stroke-linecap: butt;
+    stroke-dasharray: none;
+}
+
+
 /* embankments / cuttings */
 /* see also #ideditor-sided-marker-embankment */
 .ideditor path.line.stroke.tag-man_made-embankment {
@@ -2854,6 +2755,19 @@
     stroke: rgba(224, 110, 95, 0.3);
     fill: rgba(224, 110, 95, 0.3);
 }
+
+/* Playground features (skip playground=yes that is either unspecific or property) */
+.ideditor svg:not(.low-zoom) path.line.stroke.tag-playground:not(.tag-playground-yes),
+.ideditor svg:not(.low-zoom) path.area.stroke.tag-playground:not(.tag-playground-yes) {
+    stroke: rgb(170, 90, 220);
+}
+.ideditor svg:not(.low-zoom) path.line.stroke.tag-playground:not(.tag-playground-yes) {
+    stroke-width: 4;
+}
+.ideditor svg:not(.low-zoom) path.area.fill.tag-playground:not(.tag-playground-yes) {
+    stroke: rgba(170, 90, 220, 0.3);
+    fill: rgba(170, 90, 220, 0.3);
+}
 /* Cursors */
 
 .ideditor .nope,
@@ -3038,7 +2952,7 @@
     border-radius: 0;
     padding: 5px;
     position: absolute;
-    right: 5px;
+    inset-inline-end: 5px;
     top: 5px;
     z-index: 50;
 }
@@ -3047,7 +2961,7 @@
     border-radius: 0;
     padding: 5px;
     position: absolute;
-    left: 5px;
+    inset-inline-start: 5px;
     top: 5px;
     z-index: 50;
 }
@@ -3056,7 +2970,7 @@
     border-radius: 0;
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     z-index: 49;
     cursor: nesw-resize;
     height: 25px;
@@ -3067,12 +2981,16 @@
     border-radius: 0;
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     bottom: 0;
     z-index: 48;
     cursor: ew-resize;
     height: auto;
     width: 6px;
+}
+
+.ideditor[dir='rtl'] .photoviewer button.resize-handle-xy {
+    cursor: nwse-resize;
 }
 
 .ideditor .photoviewer button.resize-handle-y {
@@ -3626,7 +3544,7 @@
     width: 50%;
 }
 .ideditor .local-photos > div:first-child {
-    margin-right: 20px;
+    margin-inline-end: 20px;
 }
 
 .ideditor .list-local-photos {
@@ -3635,14 +3553,15 @@
     overflow-x: auto;
     /* workaround for something like "overflow-x: visible"
        see https://stackoverflow.com/a/39554003 */
-    margin-left: -100px;
-    padding-left: 100px;
+    margin-inline-start: -100px;
+    padding-inline-start: 100px;
     margin-top: -20px;
     padding-top: 20px;
     min-height: 100px;
 }
-.ideditor .list-local-photos::-webkit-scrollbar {
-    border-left: none;
+.ideditor .list-local-photos::-webkit-scrollbar,
+.ideditor .list-local-photos:dir(rtl)::-webkit-scrollbar {
+    border-inline-start: none;
 }
 .ideditor .list-local-photos li {
     list-style: none;
@@ -3657,26 +3576,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 30px;
-    padding-left: 8px;
-    border-bottom: 1px solid #ccc;
-    border-left: 1px solid #ccc;
-    border-right: 1px solid #ccc;
+    padding-inline-start: 8px;
+    border-bottom: 1px solid var(--border-color);
+    border-inline: 1px solid var(--border-color);
 }
 .ideditor .list-local-photos li:first-child span.filename {
-    border-top: 1px solid #ccc;
-    border-top-left-radius: 4px;
+    border-top: 1px solid var(--border-color);
+    border-start-start-radius: 4px;
 }
 .ideditor .list-local-photos li:first-child button {
-    border-top: 1px solid #ccc;
+    border-top: 1px solid var(--border-color);
 }
 .ideditor .list-local-photos li:first-child button.remove {
-    border-top-right-radius: 4px;
+    border-start-end-radius: 4px;
 }
 .ideditor .list-local-photos li:last-child span.filename {
-    border-bottom-left-radius: 4px;
+    border-end-start-radius: 4px;
 }
 .ideditor .list-local-photos li:last-child button.remove {
-    border-bottom-right-radius: 4px;
+    border-end-end-radius: 4px;
 }
 .ideditor .list-local-photos li.invalid button.zoom-to-data {
     display: none;
@@ -3982,8 +3900,6 @@
     color: var(--text-color);
 
     touch-action: none;
-    -ms-user-select: none;
-    -ms-content-zooming: none;
 }
 .ideditor div {
     /* disable pinch-to-zoom of the UI on touch devices */
@@ -4247,10 +4163,6 @@
     padding: 4px;
 }
 
-.ideditor ::-ms-clear {
-   display: none;
-}
-
 /* Grid
 ------------------------------------------------------- */
 .ideditor .col6  { float: left; width: 50.0000%; max-width: 600px; }
@@ -4512,8 +4424,7 @@
     width: 100%;
 
     /* hide scrollbar but allow scrolling */
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE, Edge */
+    scrollbar-width: none;
 }
 .ideditor .top-toolbar::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Opera */
@@ -4619,6 +4530,9 @@
     margin-left: unset;
     margin-right: 4px;
 }
+.ideditor button.add-note.disabled svg.icon {
+    stroke: var(--transparent-text-emphasis-color);
+}
 .ideditor[dir='rtl'] button.add-note svg.icon {
     margin-left: 4px;
     margin-right: unset;
@@ -4645,8 +4559,6 @@
 }
 .ideditor[dir='rtl'] .spinner img {
     transform: scaleX(-1);
-    filter: FlipH;
-    -ms-filter: "FlipH";
 }
 
 
@@ -4797,7 +4709,6 @@
     height: 100%;
     z-index: 10;
     background: var(--bg-color-2);
-    -ms-user-select: element;
     border: 0px solid var(--border-color);
     border-right-width: 1px;
 }
@@ -5208,19 +5119,6 @@
 .ideditor .preset-icon-iD.framed.route-geom .icon {
     transform: translateY(-30%) scale(0.74);
 }
-/* signal presets with their own distinctive icon skip the circle frame (the
-   shapes don't need it - they're already recognizable signs), but still want
-   some breathing room instead of filling the icon box edge-to-edge */
-.ideditor .preset-icon-iD.signal-icon-unframed .icon {
-    transform: scale(0.82);
-}
-/* vacancy detection icons are bare linework with no self-contained frame of
-   their own, so as an unframed point they'd otherwise fill the icon box
-   edge-to-edge like signal-icon-unframed above - give them the same breathing
-   room */
-.ideditor .preset-icon-iD.point-geom .icon.tag-railway-vacancy_detection {
-    transform: scale(0.82);
-}
 .ideditor .preset-icon-container.fallback .preset-icon .icon {
     transform: scale(0.5) !important;
 }
@@ -5577,10 +5475,7 @@
 
 /* round corners of first/last child elements */
 .ideditor .form-field-input-wrap > button:last-of-type {
-    border-bottom-right-radius: 4px;
-}
-.ideditor[dir='rtl'] .form-field-input-wrap > button:last-of-type {
-    border-bottom-left-radius: 4px;
+    border-end-end-radius: 4px;
 }
 
 
@@ -6181,69 +6076,6 @@
 }
 
 
-/* Field - speedEnd
-------------------------------------------------------- */
-.ideditor .form-field-input-speedEnd input.speedend-number {
-    flex-basis: 0;
-    width: 0;
-}
-.ideditor .form-field-input-speedEnd input.speedend-number.disabled {
-    color: #999;
-}
-.ideditor .form-field-input-speedEnd input.speedend-unit {
-    flex: 0 1 auto;
-    width: 80px;
-}
-.ideditor[dir='ltr'] .form-field-input-speedEnd > input:first-of-type {
-    border-radius: 0 0 0 4px;
-}
-.ideditor[dir='rtl'] .form-field-input-speedEnd > input:first-of-type {
-    border-radius: 0 0 4px 0;
-}
-.ideditor[dir='ltr'] .form-field-input-speedEnd > input:last-of-type {
-    border-left: 0;
-    border-radius: 0 0 4px 0;
-}
-.ideditor[dir='rtl'] .form-field-input-speedEnd > input:last-of-type {
-    border-right: 0;
-    border-radius: 0 0 0 4px;
-}
-
-
-/* Field - incline
-------------------------------------------------------- */
-.ideditor .form-field-input-incline input.incline-number,
-.ideditor .form-field-input-inclineDown input.incline-number {
-    flex-basis: 0;
-    width: 0;
-}
-.ideditor .form-field-input-incline input.incline-unit,
-.ideditor .form-field-input-inclineDown input.incline-unit {
-    flex: 0 1 auto;
-    width: 40px;
-    text-align: center;
-    cursor: default;
-}
-.ideditor[dir='ltr'] .form-field-input-incline > input:first-of-type,
-.ideditor[dir='ltr'] .form-field-input-inclineDown > input:first-of-type {
-    border-radius: 0 0 0 4px;
-}
-.ideditor[dir='rtl'] .form-field-input-incline > input:first-of-type,
-.ideditor[dir='rtl'] .form-field-input-inclineDown > input:first-of-type {
-    border-radius: 0 0 4px 0;
-}
-.ideditor[dir='ltr'] .form-field-input-incline > input:last-of-type,
-.ideditor[dir='ltr'] .form-field-input-inclineDown > input:last-of-type {
-    border-left: 0;
-    border-radius: 0 0 4px 0;
-}
-.ideditor[dir='rtl'] .form-field-input-incline > input:last-of-type,
-.ideditor[dir='rtl'] .form-field-input-inclineDown > input:last-of-type {
-    border-right: 0;
-    border-radius: 0 0 0 4px;
-}
-
-
 /* Field - Localized Name
 ------------------------------------------------------- */
 .ideditor .form-field-input-localized > input.localized-main {
@@ -6664,7 +6496,7 @@
     border: 1px solid var(--border-color);
     border-radius: 4px;
     z-index: 20;
-    background: var(--transparent-bg-color);
+    background: var(--bg-color);
     box-shadow: 0 0 30px 5px rgba(0,0,0,.4);
 }
 
@@ -6825,8 +6657,6 @@
 }
 .ideditor[dir='ltr'] button.raw-tag-option-list {
     transform: scaleX(-1);
-    filter: FlipH;
-    -ms-filter: "FlipH";
 }
 
 
@@ -7241,10 +7071,6 @@
     border-radius: 5px 0 0 5px;
 }
 
-.ideditor .note-category {
-    margin: 20px 0px;
-}
-
 .ideditor .comments-container {
     background: var(--bg-color-3);
     padding: 1px 10px;
@@ -7455,7 +7281,6 @@
     overflow-x: hidden;
     overflow-y: auto;
     pointer-events: none;
-    -ms-overflow-style: none;
     scrollbar-width: none;
 }
 .ideditor .map-controls-wrap::-webkit-scrollbar {
@@ -8169,6 +7994,18 @@
     margin-right: 5px;
 }
 
+.ideditor .display-options-container .display-control-invert {
+    display: flex;
+    align-items: center;
+    margin: 10px -10px;
+    padding: 5px 10px;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+.ideditor .display-options-container .display-control-invert input[type="checkbox"] {
+    margin: 0;
+}
+
 
 /* Background - Adjust Alignment
 ------------------------------------------------------- */
@@ -8451,12 +8288,14 @@
 }
 
 .ideditor .help-pane .nav a:first-child {
-    border-radius: 4px 0 0 4px;
+    border-start-start-radius: 4px;
+    border-end-start-radius: 4px;
 }
 
 .ideditor .help-pane .nav a:last-child:not(:only-child) {
-    border-radius: 0 4px 4px 0;
-    border-left: 0;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    border-inline-start: 0;
 }
 
 .ideditor .help-pane .nav a:only-child {
@@ -8834,7 +8673,6 @@
     justify-content: flex-end;
     width: 100%;
     z-index: 1;
-    -ms-user-select: element;
     pointer-events: none;
     overflow: hidden;
 }
@@ -8950,7 +8788,6 @@
     pointer-events: none;
     display: flex;
     flex-direction: column;
-    -ms-user-select: element;
     flex: 0 0 auto;
 }
 
@@ -9040,6 +8877,7 @@
     border-radius: 4px;
     margin: 0 3px;
     padding: 3px 6px;
+    vertical-align: middle;
 }
 
 
@@ -9407,10 +9245,6 @@
 .ideditor .save-success.body {
     overflow-y: scroll;
     overflow-x: hidden;
-}
-
-.ideditor .save-success .link-out {
-    margin: 0px 5px;
 }
 
 .ideditor .save-summary,

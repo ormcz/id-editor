@@ -11,6 +11,10 @@ import type { osmNode as OsmNode } from '../osm/node';
 import type { EntityId as EntityID } from '../osm';
 
 
+export function utilSplitAtSemicolon(s: TagValue | undefined | null) {
+    return (s || '').split(';').map(s => s.trim()).filter(Boolean);
+}
+
 export function utilTagText(entity: iD.OsmEntity): string {
     const obj = (entity && entity.tags) || {};
     return Object.keys(obj)
@@ -234,6 +238,10 @@ export function utilGetAllNodes(ids: EntityID[], graph: coreGraph): OsmNode[] {
     }
 }
 
+
+/** @returns true if the current mode is a drawing mode */
+export const utilIsDrawing = (modeId: string) => modeId.startsWith('draw');
+
 /**
  * @param entity the entity to generate a display name for
  * @param flags a set of flags to tweak the display name output:
@@ -244,7 +252,7 @@ export function utilGetAllNodes(ids: EntityID[], graph: coreGraph): OsmNode[] {
  *             - isMapLabel:  If true, this name is for a label on the map.
  *                            If falsy, it's for a label elsewhere in the UI.
  */
-export function utilDisplayName(entity: iD.OsmEntity, flags: {
+export function utilDisplayName(entity: iD.OsmEntity, flags?: {
     hideNetwork?: boolean,
     hideRef?: boolean,
     isMapLabel?: boolean
@@ -480,8 +488,8 @@ export function utilStringQs(str: string): {[k: string]: string} {
 }
 
 
-export function utilQsString(obj: {[k: string]: string}, softEncode: boolean) {
-    let str = new URLSearchParams(obj).toString();
+export function utilQsString(obj: {[k: string]: string | number | boolean}, softEncode?: boolean) {
+    let str = new URLSearchParams(obj as Record<string, string>).toString();
     if (softEncode) {
         // for better readability of URL hashes: optionally
         // leave some special characters unescaped
@@ -534,7 +542,7 @@ export function utilPrefixCSSProperty(property: string): string | false {
 
 
 let transformProperty;
-export function utilSetTransform(el: d3.Selection, x: number, y: number, scale: number): d3.Selection {
+export function utilSetTransform<T extends d3.Selection<any>>(el: T, x: number, y: number, scale: number): T {
     transformProperty ||= utilPrefixCSSProperty('Transform');
     const prop = transformProperty;
     const translate = utilDetect().opera ? 'translate('   + x + 'px,' + y + 'px)'
@@ -745,14 +753,27 @@ export function utilCleanOsmString(val: any, maxChars: number) {
     return utilUnicodeCharsTruncated(val, maxChars);
 }
 
+/**
+ * since <input /> elements silently discard line breaks, we need to replace
+ * these characters with the pictorial representation before writing to
+ * `.value`, and then reverse the transformation when reading the input value.
+ */
+export function utilEncodeLineBreaks(str: string) {
+    return str.replaceAll('\n', '\u240a').replaceAll('\r', '\u240d');
+}
+
+/** @see {@link utilEncodeLineBreaks} */
+export function utilDecodeLineBreaks(str: string) {
+    return str.replaceAll('\u240a', '\n').replaceAll('\u240d', '\r');
+}
+
 // https://stackoverflow.com/a/70360753/1627467
 export function getLuma(color: string): number {
     const {r, g, b} = d3_color(color) as RGBColor;
     return 0.2999 * r + 0.587 * g + 0.114 * b;
 }
 
-/** @param {XMLHttpRequestBodyInit} input */
-export function utilGzip(input: string) {
+export function utilGzip(input: XMLHttpRequestBodyInit) {
     // check if compression is supported natively
     if (!globalThis.CompressionStream) return undefined;
 

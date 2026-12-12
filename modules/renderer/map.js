@@ -76,8 +76,7 @@ export function rendererMap(context) {
         .filter(zoomEventFilter)
         .on('zoom.map', zoomPan)
         .on('start.map', function(d3_event) {
-            _pointerDown = d3_event && (d3_event.type === 'pointerdown' ||
-                (d3_event.sourceEvent && d3_event.sourceEvent.type === 'pointerdown'));
+            _pointerDown = d3_event?.type === 'pointerdown';
         })
         .on('end.map', function() {
             _pointerDown = false;
@@ -252,7 +251,15 @@ export function rendererMap(context) {
 
         context.on('enter.map',  function() {
             if (!map.editableDataEnabled(true /* skip zoom check */)) return;
-            if (_isTransformed) return;
+
+            if (_isTransformed) {
+                // if we're part way through a transform, don't run
+                // any expensive redraws. Just cleanup any state
+                // that depended on the selected feature.
+                surface
+                    .call(drawVertices.clearSelected);
+                return;
+            }
 
             // redraw immediately any objects affected by a change in selectedIDs.
             var graph = context.graph();
@@ -274,6 +281,7 @@ export function rendererMap(context) {
             data = context.features().filter(data, graph);
 
             surface
+                .call(drawPoints.drawSelected, graph)
                 .call(drawVertices.drawSelected, graph, map.extent())
                 .call(drawLines, graph, data, filter)
                 .call(drawAreas, graph, data, filter)
@@ -380,6 +388,7 @@ export function rendererMap(context) {
         if (mode && mode.id === 'select') {
             // update selected vertices - the user might have just double-clicked a way,
             // creating a new vertex, triggering a partial redraw without a mode change
+            surface.call(drawPoints.drawSelected, graph);
             surface.call(drawVertices.drawSelected, graph, map.extent());
         }
 
@@ -882,6 +891,7 @@ export function rendererMap(context) {
         return footer.node().offsetHeight;
     }
 
+    /** @type {GetSet<typeof map, number>} */
     map.zoom = function(z2) {
         if (!arguments.length) {
             return Math.max(geoScaleToZoom(projection.scale(), TILESIZE), 0);
