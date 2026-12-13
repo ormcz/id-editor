@@ -33,20 +33,43 @@ export function svgPoints(projection, context) {
         return b.loc[1] - a.loc[1];
     }
 
-    // distinctive signal icons are full-bleed (no internal padding, by design -
-    // same convention as the framed vertex circle, where external CSS provides
-    // the margin instead); the fixed-size icon box here has no such margin
-    // mechanism, so give them a smaller box than the 12px default to avoid
-    // rendering edge-to-edge within the pin
-    function isDistinctiveSignalIcon(entity, graph) {
-        if (entity.tags.railway !== 'signal') return false;
+    // all railway=signal points share one generic icon in the pin itself,
+    // regardless of which specific signal preset matches - same convention as
+    // vertices.js, so the preset's own distinctive icon is reserved for the
+    // signal icon overlay (when enabled) instead of being crammed into the
+    // fixed-size pin icon box
+    function getIcon(entity, graph) {
+        if (entity.tags.railway === 'signal') return 'temaki-railway_signals';
         var preset = presetManager.match(entity, graph);
-        var picon = preset && preset.icon;
-        return picon && picon !== 'temaki-railway_signals';
+        return preset && preset.icon;
     }
 
-    function iconSize(entity, graph) {
-        return isDistinctiveSignalIcon(entity, graph) ? 10 : 12;
+    // a railway=signal point's own distinctive preset icon, or null if it
+    // didn't match a specific sign (just the generic fallback preset)
+    function getDistinctiveSignalIcon(entity, graph) {
+        if (entity.tags.railway !== 'signal') return null;
+        var picon = presetManager.match(entity, graph).icon;
+        return picon && picon !== 'temaki-railway_signals' ? picon : null;
+    }
+
+    // look up a sprite symbol's own authored size from its viewBox, so the
+    // signal icon overlay can render each icon at its real relative size
+    // instead of forcing every icon into the same square (mirrors vertices.js)
+    function getIconSize(iconId, cache) {
+        if (iconId in cache) return cache[iconId];
+
+        var size = null;
+        var symbol = document.getElementById(iconId);
+        var viewBox = symbol && symbol.getAttribute('viewBox');
+        if (viewBox) {
+            var parts = viewBox.trim().split(/\s+/).map(Number);
+            if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+                size = { width: parts[2], height: parts[3] };
+            }
+        }
+
+        cache[iconId] = size;
+        return size;
     }
 
     function addressShieldWidth(d, selection) {
@@ -110,6 +133,8 @@ export function svgPoints(projection, context) {
         var wireframe = context.surface().classed('fill-wireframe');
         var zoom = geoScaleToZoom(projection.scale());
         var base = context.history().base();
+        var showSignalIcons = context.map().activeForceSignalIcons();
+        var signalIconSizes = {};
 
         // Points with a direction will render as vertices at higher zooms..
         function renderAsPoint(entity) {
@@ -193,15 +218,48 @@ export function svgPoints(projection, context) {
         groups.select('.stroke');   // propagate bound data
         groups.select('.icon')      // propagate bound data
             .attr('xlink:href', function(entity) {
-                var preset = presetManager.match(entity, graph);
-                var picon = preset && preset.icon;
+                var picon = getIcon(entity, graph);
                 return picon ? '#' + picon : '';
             })
-            .attr('width', function(entity) { return iconSize(entity, graph) + 'px'; })
-            .attr('height', function(entity) { return iconSize(entity, graph) + 'px'; })
-            .attr('transform', function(entity) {
-                var s = iconSize(entity, graph);
-                return 'translate(' + (0.5 - s / 2) + ', ' + (-14 - s / 2) + ')';
+            .attr('width', '12px')
+            .attr('height', '12px')
+            .attr('transform', 'translate(-5.5, -20)');
+
+        // Signal icon overlay - when the "Show Signal Icons" toggle is on, draw
+        // each railway=signal point's own distinctive preset icon above the pin
+        // marker, at the icon's own native size (read from its viewBox), same
+        // as the equivalent vertex overlay in vertices.js
+        var signalIconOverlay = groups
+            .selectAll('.signal-icon-overlay')
+            .data(function(d) {
+                return showSignalIcons && getDistinctiveSignalIcon(d, graph) ? [d] : [];
+            }, fastEntityKey);
+
+        signalIconOverlay.exit()
+            .remove();
+
+        signalIconOverlay.enter()
+            .append('use')
+            .attr('class', 'signal-icon-overlay')
+            .attr('xlink:href', function(entity) {
+                var picon = getDistinctiveSignalIcon(entity, graph);
+                return picon ? '#' + picon : '';
+            });
+
+        // size/position every overlay icon currently in the DOM (entered just
+        // above, plus any already present from a prior update) - the pin marker
+        // itself spans from y=0 (the point location) up to y=-23.5 (its top), so
+        // position the overlay with its bottom edge 2px above that
+        groups.selectAll('.signal-icon-overlay')
+            .each(function(entity) {
+                var picon = getDistinctiveSignalIcon(entity, graph);
+                var size = picon && getIconSize(picon, signalIconSizes);
+                var w = size ? size.width : 12;
+                var h = size ? size.height : 12;
+                d3_select(this)
+                    .attr('width', w)
+                    .attr('height', h)
+                    .attr('transform', 'translate(' + (0.5 - w / 2) + ', ' + (-25.5 - h) + ')');
             });
 
 
