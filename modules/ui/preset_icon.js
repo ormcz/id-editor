@@ -392,7 +392,10 @@ export function uiPresetIcon() {
     // icon - treat it like any other vertex preset (framed, circle); only the
     // distinctive per-sign icons skip the frame/circle
     const isDefaultSignalIcon = isSignal && picon === 'temaki-railway_signals';
-    const isUnframedSignal = isSignal && !isDefaultSignalIcon && geom === 'vertex';
+    // a standalone point gets no framing at all (drawPoint is always false, see
+    // below), so a distinctive signal icon needs the same unframed breathing
+    // room there as it gets on a vertex, or it renders edge-to-edge with no margin
+    const isUnframedSignal = isSignal && !isDefaultSignalIcon && (geom === 'vertex' || geom === 'point');
     const drawPoint = false;
     const drawVertex = picon !== null && geom === 'vertex' && !isUnframedSignal;
     const drawLine = picon && geom === 'line' && !isFallback && !isCategory;
