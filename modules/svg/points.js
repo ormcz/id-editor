@@ -33,6 +33,22 @@ export function svgPoints(projection, context) {
         return b.loc[1] - a.loc[1];
     }
 
+    // distinctive signal icons are full-bleed (no internal padding, by design -
+    // same convention as the framed vertex circle, where external CSS provides
+    // the margin instead); the fixed-size icon box here has no such margin
+    // mechanism, so give them a smaller box than the 12px default to avoid
+    // rendering edge-to-edge within the pin
+    function isDistinctiveSignalIcon(entity, graph) {
+        if (entity.tags.railway !== 'signal') return false;
+        var preset = presetManager.match(entity, graph);
+        var picon = preset && preset.icon;
+        return picon && picon !== 'temaki-railway_signals';
+    }
+
+    function iconSize(entity, graph) {
+        return isDistinctiveSignalIcon(entity, graph) ? 10 : 12;
+    }
+
     function addressShieldWidth(d, selection) {
         const width = textWidth(d.tags['addr:housenumber'] || d.tags['addr:housename'] || '', 10, selection.node().parentElement);
         return clamp(width, 10, 34) + 8;
@@ -143,10 +159,7 @@ export function svgPoints(projection, context) {
 
         enter
             .append('use')
-            .attr('transform', 'translate(-5.5, -20)')
-            .attr('class', 'icon')
-            .attr('width', '12px')
-            .attr('height', '12px');
+            .attr('class', 'icon');
 
         groups = groups
             .merge(enter)
@@ -183,6 +196,12 @@ export function svgPoints(projection, context) {
                 var preset = presetManager.match(entity, graph);
                 var picon = preset && preset.icon;
                 return picon ? '#' + picon : '';
+            })
+            .attr('width', function(entity) { return iconSize(entity, graph) + 'px'; })
+            .attr('height', function(entity) { return iconSize(entity, graph) + 'px'; })
+            .attr('transform', function(entity) {
+                var s = iconSize(entity, graph);
+                return 'translate(' + (0.5 - s / 2) + ', ' + (-14 - s / 2) + ')';
             });
 
 
