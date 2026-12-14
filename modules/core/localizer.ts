@@ -340,6 +340,52 @@ export class coreLocalizer {
       return 'other';
     };
 
+    // Substitute every `{key}` token in `str` with its value from `replacements`.
+    // Shared by the normal locale-string lookup and the customTranslations
+    // fallback below, so both support the same `{token}` replacement syntax.
+    private _applyReplacements = function(str: string, replacements: Replacements, locale: string | null): TInfo {
+        let parts: (string | { key: string })[] = [str];
+        for (let key in replacements) {
+            const token = `{${key}}`;
+            // replace every instance of `{key}` with a placeholder object {key: 'key'}
+            parts = parts.flatMap(part => {
+                if (typeof part === 'object') return part;
+                return part
+                    .split(token)
+                    .flatMap(p => [{key}, p])
+                    .slice(1);
+            });
+        }
+
+        const result = parts.map(part => {
+            if (typeof part === 'object') {
+                const value = replacements[part.key];
+
+                if (typeof value === 'number') {
+                    if (value.toLocaleString) {
+                        // format numbers for the locale
+                        return value.toLocaleString(locale ?? undefined, {
+                            style: 'decimal',
+                            useGrouping: true,
+                            minimumFractionDigits: 0
+                        });
+                    } else {
+                        return value.toString();
+                    }
+                }
+
+                return value;
+            }
+
+            return part;
+        }).filter(Boolean);
+
+        return {
+            texts: result,
+            locale
+        };
+    };
+
     /**
     * Try to find that string in `locale` or the current `_localeCode` matching
     * the given `stringId`. If no string can be found in the requested locale,
@@ -407,46 +453,7 @@ export class coreLocalizer {
                     }
                 }
                 if (typeof localeString === 'string') {
-                    let parts: (string | { key: string })[] = [localeString];
-                    for (let key in replacements) {
-                        const token = `{${key}}`;
-                        // replace every instance of `{key}` with a placeholder object {key: 'key'}
-                        parts = parts.flatMap(part => {
-                            if (typeof part === 'object') return part;
-                            return part
-                                .split(token)
-                                .flatMap(p => [{key}, p])
-                                .slice(1);
-                        });
-                    }
-
-                  const result = parts.map(part => {
-                      if (typeof part === 'object') {
-                        const value = replacements[part.key];
-
-                        if (typeof value === 'number') {
-                            if (value.toLocaleString) {
-                                // format numbers for the locale
-                                return value.toLocaleString(locale, {
-                                    style: 'decimal',
-                                    useGrouping: true,
-                                    minimumFractionDigits: 0
-                                });
-                            } else {
-                              return value.toString();
-                            }
-                        }
-
-                        return value;
-                      }
-
-                    return part;
-                  }).filter(Boolean);
-
-                  return {
-                      texts: result,
-                      locale
-                  };
+                    return this._applyReplacements(localeString, replacements, locale);
                 }
             }
             return {
@@ -473,8 +480,12 @@ export class coreLocalizer {
         }
 
         if (origStringId in customTranslations) {
+            const customString = customTranslations[origStringId];
+            if (replacements) {
+                return this._applyReplacements(customString, replacements, 'en');
+            }
             return {
-                texts: [ customTranslations[origStringId] ],
+                texts: [ customString ],
                 locale: 'en'
             };
         }

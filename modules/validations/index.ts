@@ -10,6 +10,7 @@ export { validationMismatchedGeometry } from './mismatched_geometry';
 export { validationMissingRole } from './missing_role';
 export { validationMissingTag } from './missing_tag';
 export { validationMutuallyExclusiveTags } from './mutually_exclusive_tags';
+export { validationOrmczElectricitySingleDirection } from './ormcz_electricity_single_direction';
 export { validationOrmczUsageServiceConflict } from './ormcz_usage_service_conflict';
 export { validationOsmApiLimits } from './osm_api_limits';
 export { validationOutdatedTags } from './outdated_tags';

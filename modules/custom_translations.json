@@ -34,6 +34,16 @@
       "tip": "Find railways tagged with a conflicting usage and service combination",
       "message": "{feature} has both usage={usage} and service={service}, which conflicts",
       "reference": "A railway tagged usage=main or usage=branch should not also carry a service=* tag (service is only combined with usage=industrial, military, test, or tourism). Remove one of the two tags."
+    },
+    "ormcz_electricity_single_direction": {
+      "title": "All-Directions Sign With a Single Direction",
+      "tip": "Find \"all tracks without catenary\" signs tagged with only one turn direction",
+      "message": "{feature} is tagged for all directions but only has turn_direction={direction} - this is likely meant to be the dedicated single-direction sign instead",
+      "reference": "\"Všechny koleje bez trakčního vedení\" covers every direction at once. If only one turn_direction applies, the dedicated sign for that direction (left/right/through) is probably the correct one instead.",
+      "fix": {
+        "title": "Replace with the direction-specific sign",
+        "annotation": "Replaced all-directions catenary sign with the direction-specific sign"
+      }
     }
   }
 }
