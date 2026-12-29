@@ -87,9 +87,9 @@ export function presetField(fieldID: string, field: Field) {
             .filter(k => k.startsWith(prefix))
             .forEach(key => allKeys.add(key));
     }
-    // speedLimitTable/radioVariant are custom field types not known to the
-    // upstream @openstreetmap/id-tagging-schema types package this fork's
-    // `Field` type is imported from, hence the `as`-casts below
+    // speedLimitTable/radioVariant/checkVariant are custom field types not
+    // known to the upstream @openstreetmap/id-tagging-schema types package
+    // this fork's `Field` type is imported from, hence the `as`-casts below
     if ((field.type as string) === 'speedLimitTable') {
         // manages every row's <family>:<subtype>(:speed)(:form) triplet, for
         // each of the up to two columns a row has, plus each family's own
@@ -115,8 +115,8 @@ export function presetField(fieldID: string, field: Field) {
             });
         }
     }
-    if ((field.type as string) === 'radioVariant' && field.key) {
-        // also covers :form=sign, written alongside field.key - see uiFieldRadioVariant
+    if (((field.type as string) === 'radioVariant' || (field.type as string) === 'checkVariant') && field.key) {
+        // also covers :form=sign, written alongside field.key - see uiFieldRadioVariant/uiFieldCheckVariant
         allKeys.add(`${field.key}:form`);
     }
     return [...allKeys];

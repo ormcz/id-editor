@@ -47184,6 +47184,53 @@ ${tag2}` : tag2;
     }
   });
 
+  // modules/ui/fields/check_variant.js
+  var check_variant_exports = {};
+  __export(check_variant_exports, {
+    uiFieldCheckVariant: () => uiFieldCheckVariant
+  });
+  function uiFieldCheckVariant(field, context) {
+    var dispatch12 = dispatch("change");
+    var checkField = Object.assign({}, field, { type: "defaultCheck" });
+    var check = uiFieldCheck(checkField, context);
+    check.on("change", function(t4) {
+      var checked = t4[field.key] !== void 0;
+      dispatch12.call("change", this, function(tags) {
+        if (checked) {
+          tags[field.key] = field.variantValue;
+          tags[field.key + ":form"] = "sign";
+        } else {
+          delete tags[field.key];
+          delete tags[field.key + ":form"];
+        }
+        return tags;
+      });
+    });
+    function checkVariant(selection2) {
+      selection2.call(check);
+    }
+    checkVariant.tags = function(tags) {
+      var translated = Object.assign({}, tags);
+      translated[field.key] = tags[field.key] === field.variantValue ? "yes" : void 0;
+      check.tags(translated);
+    };
+    checkVariant.focus = function() {
+      check.focus();
+    };
+    checkVariant.entityIDs = function(val) {
+      if (check.entityIDs) check.entityIDs(val);
+    };
+    return utilRebind(checkVariant, dispatch12, "on");
+  }
+  var init_check_variant = __esm({
+    "modules/ui/fields/check_variant.js"() {
+      "use strict";
+      init_d3_dispatch();
+      init_util();
+      init_check();
+    }
+  });
+
   // modules/ui/combobox.js
   var combobox_exports = {};
   __export(combobox_exports, {
@@ -88767,6 +88814,7 @@ ${tag}` : tag;
     uiFieldAccess: () => uiFieldAccess,
     uiFieldAddress: () => uiFieldAddress,
     uiFieldCheck: () => uiFieldCheck,
+    uiFieldCheckVariant: () => uiFieldCheckVariant,
     uiFieldColour: () => uiFieldText,
     uiFieldCombo: () => uiFieldCombo,
     uiFieldDefaultCheck: () => uiFieldCheck,
@@ -88805,6 +88853,7 @@ ${tag}` : tag;
     "modules/ui/fields/index.ts"() {
       "use strict";
       init_check();
+      init_check_variant();
       init_combo();
       init_input();
       init_access();
@@ -88828,6 +88877,7 @@ ${tag}` : tag;
       init_radio();
       init_access();
       init_address();
+      init_check_variant();
       init_directional_combo();
       init_incline();
       init_incline_down();
@@ -88844,6 +88894,7 @@ ${tag}` : tag;
         access: uiFieldAccess,
         address: uiFieldAddress,
         check: uiFieldCheck,
+        checkVariant: uiFieldCheckVariant,
         colour: uiFieldText,
         combo: uiFieldCombo,
         cycleway: uiFieldDirectionalCombo,
@@ -88939,7 +88990,7 @@ ${tag}` : tag;
           });
         }
       }
-      if (field.type === "radioVariant" && field.key) {
+      if ((field.type === "radioVariant" || field.type === "checkVariant") && field.key) {
         allKeys.add(`${field.key}:form`);
       }
       return [...allKeys];
@@ -106053,6 +106104,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../ui/fields/access.js": () => Promise.resolve().then(() => (init_access(), access_exports)),
         "../ui/fields/address.js": () => Promise.resolve().then(() => (init_address(), address_exports)),
         "../ui/fields/check.ts": () => Promise.resolve().then(() => (init_check(), check_exports)),
+        "../ui/fields/check_variant.js": () => Promise.resolve().then(() => (init_check_variant(), check_variant_exports)),
         "../ui/fields/combo.js": () => Promise.resolve().then(() => (init_combo(), combo_exports)),
         "../ui/fields/directional_combo.js": () => Promise.resolve().then(() => (init_directional_combo(), directional_combo_exports)),
         "../ui/fields/incline.js": () => Promise.resolve().then(() => (init_incline(), incline_exports)),
@@ -108714,6 +108766,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     uiFieldAccess: () => uiFieldAccess,
     uiFieldAddress: () => uiFieldAddress,
     uiFieldCheck: () => uiFieldCheck,
+    uiFieldCheckVariant: () => uiFieldCheckVariant,
     uiFieldColour: () => uiFieldText,
     uiFieldCombo: () => uiFieldCombo,
     uiFieldDefaultCheck: () => uiFieldCheck,

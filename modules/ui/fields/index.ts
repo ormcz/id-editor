@@ -1,4 +1,5 @@
 export * from './check';
+export * from './check_variant';
 export * from './combo';
 export * from './input';
 export * from './access';
@@ -51,6 +52,7 @@ import {
 
 import { uiFieldAccess } from './access';
 import { uiFieldAddress } from './address';
+import { uiFieldCheckVariant } from './check_variant';
 import { uiFieldDirectionalCombo } from './directional_combo';
 import { uiFieldIncline } from './incline';
 import { uiFieldInclineDown } from './incline_down';
@@ -68,6 +70,7 @@ export var uiFields = {
     access: uiFieldAccess,
     address: uiFieldAddress,
     check: uiFieldCheck,
+    checkVariant: uiFieldCheckVariant,
     colour: uiFieldColour,
     combo: uiFieldCombo,
     cycleway: uiFieldDirectionalCombo,
