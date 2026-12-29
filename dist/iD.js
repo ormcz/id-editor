@@ -87486,6 +87486,11 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
         return cell && !!tags[cellBaseKey(column, cell) + ":speed"];
       });
     }
+    function tableHasAnyValue(tags) {
+      return COLUMNS.some(function(column) {
+        return familyHasAnyValue(tags, column);
+      });
+    }
     function speedLimitTable(selection2) {
       var wrap3 = selection2.selectAll(".form-field-input-wrap").data([0]);
       wrap3 = wrap3.enter().append("div").attr("class", "form-field-input-wrap form-field-input-" + field.type).merge(wrap3);
@@ -87544,9 +87549,15 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
             tags[speedKey] = onInput ? String(rawValue) : context.cleanTagValue(rawValue);
             tags[formKey] = "sign";
           }
-          var family = families[column];
-          if (familyHasAnyValue(tags, column)) {
-            tags[family.key] = family.value;
+          if (tableHasAnyValue(tags)) {
+            COLUMNS.forEach(function(col) {
+              var family = families[col];
+              if (familyHasAnyValue(tags, col)) {
+                tags[family.key] = family.value;
+              } else if (tags[family.key] === family.value) {
+                delete tags[family.key];
+              }
+            });
           }
           tags.railway = "signal";
           return tags;
@@ -104493,14 +104504,12 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         return fastEntityKey(d2.entity) + "-" + d2.index;
       });
       signalIconOverlay.exit().remove();
-      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(d2) {
-        return "#" + d2.icon;
-      });
+      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay");
       groups2.selectAll(".signal-icon-overlay").each(function(d2) {
         var size2 = getIconSize(d2.icon, signalIconSizes);
         var w2 = size2 ? size2.width : 12;
         var h3 = size2 ? size2.height : 12;
-        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + (0.5 - w2 / 2) + ", " + (-d2.yOffset - h3) + ")");
+        select(this).attr("xlink:href", "#" + d2.icon).attr("width", w2).attr("height", h3).attr("transform", "translate(" + (0.5 - w2 / 2) + ", " + (-d2.yOffset - h3) + ")");
       });
       touchLayer.call(drawTargets, graph, points2, filter4);
     }
@@ -104777,14 +104786,12 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         return d2.id + "-" + d2.index;
       });
       signalIconOverlay.exit().remove();
-      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(d2) {
-        return "#" + d2.icon;
-      });
+      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay");
       groups2.selectAll(".signal-icon-overlay").each(function(d2) {
         var size2 = getIconSize(d2.icon);
         var w2 = size2 ? size2.width : 12;
         var h3 = size2 ? size2.height : 12;
-        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + -w2 / 2 + ", " + -(h3 + d2.yOffset) + ")");
+        select(this).attr("xlink:href", "#" + d2.icon).attr("width", w2).attr("height", h3).attr("transform", "translate(" + -w2 / 2 + ", " + -(h3 + d2.yOffset) + ")");
       });
       var dgroups = groups2.selectAll(".viewfieldgroup").data(function data(d2) {
         return zoom3 >= 18 && getDirections(d2).length ? [d2] : [];

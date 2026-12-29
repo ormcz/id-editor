@@ -18,10 +18,12 @@ var COLUMNS = ['speedLimit', 'distant'];
 //
 // Entering a value atomically writes that cell's own <family>:<subtype>
 // variant marker, <family>:<subtype>:speed, and <family>:<subtype>:form=sign,
-// and keeps each family's top-level marker tag (field.families) present
-// only while at least one cell in that family's column still has a value -
-// same "atomic sibling tags" approach as directionalCombo/radioVariant,
-// just with many rows sharing two families.
+// and whenever at least one value is present anywhere in the table, syncs
+// every family's top-level marker tag (field.families) to match whether that
+// column has a value (suppressing the sync when the table becomes empty so
+// removing the last value keeps the current preset matched) - same "atomic
+// sibling tags" approach as directionalCombo/radioVariant, just with many
+// rows sharing two families.
 export function uiFieldSpeedLimitTable(field, context) {
     var dispatch = d3_dispatch('change');
     var inputs = {};  // "<rowIndex>-<column>" -> d3 selection, populated on render
@@ -56,12 +58,18 @@ export function uiFieldSpeedLimitTable(field, context) {
         return families[column].key + ':' + cell.subtype;
     }
 
-    // does any OTHER row's cell in this column's family still have a speed
+    // does any row's cell in this column's family still have a speed
     // value in `tags`?
     function familyHasAnyValue(tags, column) {
         return rows.some(function(row) {
             var cell = row[column];
             return cell && !!tags[cellBaseKey(column, cell) + ':speed'];
+        });
+    }
+
+    function tableHasAnyValue(tags) {
+        return COLUMNS.some(function(column) {
+            return familyHasAnyValue(tags, column);
         });
     }
 
@@ -186,16 +194,24 @@ export function uiFieldSpeedLimitTable(field, context) {
                     tags[formKey] = 'sign';
                 }
 
-                // the family's top-level marker tag (e.g.
-                // railway:signal:speed_limit=CZ-D1:rychlostnik) is what the
-                // Rychlostník/Předvěstník/combo presets actually match on -
-                // set it the first time any row in this column gets a value,
-                // but never remove it again just because every row was
-                // cleared back out, so the entity stays matched to whichever
-                // of those presets it currently is, even mid-edit
-                var family = families[column];
-                if (familyHasAnyValue(tags, column)) {
-                    tags[family.key] = family.value;
+                // the family top-level marker tags (e.g.
+                // railway:signal:speed_limit=CZ-D1:rychlostnik and
+                // railway:signal:speed_limit_distant=CZ-D1:predvestnik) are
+                // what the Rychlostník/Předvěstník/combo presets match on:
+                // whenever at least one value is present in the table, keep
+                // each family's marker tag present iff its column has at
+                // least one value; suppress this update when the table has
+                // no values left so removing the last value keeps the entity
+                // matched to its preset
+                if (tableHasAnyValue(tags)) {
+                    COLUMNS.forEach(function(col) {
+                        var family = families[col];
+                        if (familyHasAnyValue(tags, col)) {
+                            tags[family.key] = family.value;
+                        } else if (tags[family.key] === family.value) {
+                            delete tags[family.key];
+                        }
+                    });
                 }
 
                 tags.railway = 'signal';

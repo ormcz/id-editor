@@ -286,19 +286,21 @@ export function svgPoints(projection, context) {
 
         signalIconOverlay.enter()
             .append('use')
-            .attr('class', 'signal-icon-overlay')
-            .attr('xlink:href', function(d) { return '#' + d.icon; });
+            .attr('class', 'signal-icon-overlay');
 
-        // size/position every overlay icon currently in the DOM (entered just
-        // above, plus any already present from a prior update) - the pin marker
-        // itself spans from y=0 (the point location) up to y=-23.5 (its top), so
-        // the first (closest) icon's bottom edge sits 2px above that
+        // update href/size/position for every overlay icon currently in the DOM
+        // (entered just above, plus any already present from a prior update,
+        // e.g. when a drag-merge changes the icon stack while reusing the <g>) -
+        // the pin marker itself spans from y=0 (the point location) up to
+        // y=-23.5 (its top), so the first (closest) icon's bottom edge sits 2px
+        // above that
         groups.selectAll('.signal-icon-overlay')
             .each(function(d) {
                 var size = getIconSize(d.icon, signalIconSizes);
                 var w = size ? size.width : 12;
                 var h = size ? size.height : 12;
                 d3_select(this)
+                    .attr('xlink:href', '#' + d.icon)
                     .attr('width', w)
                     .attr('height', h)
                     .attr('transform', 'translate(' + (0.5 - w / 2) + ', ' + (-d.yOffset - h) + ')');
