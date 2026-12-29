@@ -107,10 +107,10 @@ export function uiFieldSpeedLimitTable(field, context) {
                     var cell = row[column];
                     if (!cell) {
                         // no such sign in this family - make that visually
-                        // obvious rather than leaving a blank-looking cell
+                        // obvious (hatched background) rather than leaving a
+                        // blank-looking cell
                         d3_select(this)
-                            .attr('class', 'speed-limit-table-na')
-                            .text('—');
+                            .attr('class', 'speed-limit-table-na');
                         return;
                     }
                     // the combobox caret is inserted as a sibling of the
@@ -155,9 +155,17 @@ export function uiFieldSpeedLimitTable(field, context) {
                 var formKey = base + ':form';
 
                 if (!value) {
-                    delete tags[base];
-                    delete tags[speedKey];
-                    delete tags[formKey];
+                    // a sibling row can share this same base key with a
+                    // different variantValue (e.g. "N s pruhy" and "Horní N"
+                    // both resolve to railway:signal:speed_limit:fast) - only
+                    // clear it if THIS row's own variant is the one actually
+                    // stored there, so blanking an already-blank sibling
+                    // field doesn't wipe out the other row's value
+                    if (tags[base] === cell.variantValue) {
+                        delete tags[base];
+                        delete tags[speedKey];
+                        delete tags[formKey];
+                    }
                 } else if (cell.allowNone && value.toLowerCase() === NONE_VALUE) {
                     tags[base] = cell.variantValue;
                     tags[speedKey] = NONE_VALUE;

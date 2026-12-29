@@ -87435,7 +87435,7 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
         trEnter.append("td").each(function(row, i3) {
           var cell = row[column];
           if (!cell) {
-            select(this).attr("class", "speed-limit-table-na").text("\u2014");
+            select(this).attr("class", "speed-limit-table-na");
             return;
           }
           var inputWrap = select(this).append("div").attr("class", "speed-limit-table-input-wrap");
@@ -87457,9 +87457,11 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
           var speedKey = base + ":speed";
           var formKey = base + ":form";
           if (!value2) {
-            delete tags[base];
-            delete tags[speedKey];
-            delete tags[formKey];
+            if (tags[base] === cell.variantValue) {
+              delete tags[base];
+              delete tags[speedKey];
+              delete tags[formKey];
+            }
           } else if (cell.allowNone && value2.toLowerCase() === NONE_VALUE) {
             tags[base] = cell.variantValue;
             tags[speedKey] = NONE_VALUE;
