@@ -87,15 +87,33 @@ export function presetField(fieldID: string, field: Field) {
             .filter(k => k.startsWith(prefix))
             .forEach(key => allKeys.add(key));
     }
-    // speedLimitSign/radioVariant are custom field types not known to the
+    // speedLimitTable/radioVariant are custom field types not known to the
     // upstream @openstreetmap/id-tagging-schema types package this fork's
-    // `Field` type is imported from, hence the `as string` casts below
-    if ((field.type as string) === 'speedLimitSign' && field.key) {
-        // also covers the sign's variant marker and :form=sign, written
-        // alongside field.key itself - see uiFieldSpeedLimitSign
-        const baseKey = field.key.replace(/:speed$/, '');
-        allKeys.add(baseKey);
-        allKeys.add(`${baseKey}:form`);
+    // `Field` type is imported from, hence the `as`-casts below
+    if ((field.type as string) === 'speedLimitTable') {
+        // manages every row's <family>:<subtype>(:speed)(:form) triplet, for
+        // each of the up to two columns a row has, plus each family's own
+        // top-level marker key - see uiFieldSpeedLimitTable
+        type Cell = { subtype: string };
+        const tableField = field as unknown as {
+            families?: Record<string, { key: string; value: string }>;
+            rows?: { speedLimit?: Cell; distant?: Cell }[];
+        };
+        const families = tableField.families || {};
+        Object.values(families).forEach(family => allKeys.add(family.key));
+        if (tableField.rows) {
+            tableField.rows.forEach(row => {
+                (['speedLimit', 'distant'] as const).forEach(column => {
+                    const cell = row[column];
+                    const family = families[column];
+                    if (!cell || !family) return;
+                    const base = `${family.key}:${cell.subtype}`;
+                    allKeys.add(base);
+                    allKeys.add(`${base}:speed`);
+                    allKeys.add(`${base}:form`);
+                });
+            });
+        }
     }
     if ((field.type as string) === 'radioVariant' && field.key) {
         // also covers :form=sign, written alongside field.key - see uiFieldRadioVariant

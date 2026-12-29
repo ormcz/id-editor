@@ -217,29 +217,38 @@ export function svgVertices(projection, context) {
             .attr('r', d => d);
 
 
-        // a railway=signal vertex's own distinctive preset icon, or null if it
-        // didn't match a specific sign (just the generic fallback preset) -
-        // nothing to float above the dot in that case, since the dot already
-        // shows that same generic icon via `getIcon` above
-        function getDistinctiveSignalIcon(d) {
+        // every icon that should currently be shown above a railway=signal
+        // vertex, in priority order - empty if it's not a signal or matched
+        // just the generic fallback preset (nothing distinctive to show)
+        function getDistinctiveSignalIcons(d) {
             var entity = graph.entity(d.id);
-            if (entity.tags.railway !== 'signal') return null;
-            var picon = presetManager.match(entity, graph).icon;
-            return picon && picon !== 'temaki-railway_signals' ? picon : null;
+            if (entity.tags.railway !== 'signal') return [];
+            var icons = presetManager.match(entity, graph).iconStack(entity.tags);
+            return icons.length === 1 && icons[0] === 'temaki-railway_signals' ? [] : icons;
         }
 
 
         // Signal icon overlay - when the "Show Signal Icons" toggle is on, draw
-        // each railway=signal vertex's own distinctive preset icon above the dot,
-        // at the icon's own native size (read from its viewBox, not forced into
-        // a fixed square like the generic in-circle icon above), so differently
-        // sized real-world signs render as differently sized icons. Clickable:
-        // it's bound to the same datum as the vertex, so it hit-tests the same way.
+        // every currently-present sign's own icon above the dot, stacked
+        // vertically (topmost = highest priority, i.e. first in the preset's
+        // iconStack order, closest to the dot = lowest priority), each at its
+        // own native size (read from its viewBox, not forced into a fixed
+        // square), so differently sized real-world signs render accordingly.
+        // Clickable: bound to the vertex's own datum, so it hit-tests the same way.
         var signalIconOverlay = groups
             .selectAll('.signal-icon-overlay')
             .data(function data(d) {
-                return showSignalIcons && getDistinctiveSignalIcon(d) ? [d] : [];
-            }, fastEntityKey);
+                if (!showSignalIcons) return [];
+                var icons = getDistinctiveSignalIcons(d);
+                var items = new Array(icons.length);
+                var yOffset = 10;
+                for (var i = icons.length - 1; i >= 0; i--) {
+                    var size = getIconSize(icons[i]);
+                    items[i] = { icon: icons[i], index: i, id: d.id, yOffset: yOffset };
+                    yOffset += (size ? size.height : 12) + 2;
+                }
+                return items;
+            }, function(d) { return d.id + '-' + d.index; });
 
         // exit
         signalIconOverlay.exit()
@@ -249,23 +258,19 @@ export function svgVertices(projection, context) {
         signalIconOverlay.enter()
             .append('use')
             .attr('class', 'signal-icon-overlay')
-            .attr('xlink:href', function(d) {
-                var picon = getDistinctiveSignalIcon(d);
-                return picon ? '#' + picon : '';
-            });
+            .attr('xlink:href', function(d) { return '#' + d.icon; });
 
         // size/position every overlay icon currently in the DOM (entered just above,
         // plus any already present from a prior update)
         groups.selectAll('.signal-icon-overlay')
             .each(function(d) {
-                var picon = getDistinctiveSignalIcon(d);
-                var size = picon && getIconSize(picon);
+                var size = getIconSize(d.icon);
                 var w = size ? size.width : 12;
                 var h = size ? size.height : 12;
                 d3_select(this)
                     .attr('width', w)
                     .attr('height', h)
-                    .attr('transform', 'translate(' + (-w / 2) + ', ' + (-(h + 10)) + ')');
+                    .attr('transform', 'translate(' + (-w / 2) + ', ' + (-(h + d.yOffset)) + ')');
             });
 
 

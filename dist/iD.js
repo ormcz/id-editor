@@ -87380,92 +87380,134 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     }
   });
 
-  // modules/ui/fields/speed_limit_sign.js
-  var speed_limit_sign_exports = {};
-  __export(speed_limit_sign_exports, {
-    uiFieldSpeedLimitSign: () => uiFieldSpeedLimitSign
+  // modules/ui/fields/speed_limit_table.js
+  var speed_limit_table_exports = {};
+  __export(speed_limit_table_exports, {
+    uiFieldSpeedLimitTable: () => uiFieldSpeedLimitTable
   });
-  function uiFieldSpeedLimitSign(field, context) {
+  function uiFieldSpeedLimitTable(field, context) {
     var dispatch12 = dispatch("change");
-    var input = select(null);
+    var inputs = {};
     var formatFloat = _mainLocalizer.floatFormatter(_mainLocalizer.languageCode());
     var parseLocaleFloat = _mainLocalizer.floatParser(_mainLocalizer.languageCode());
-    var metricValues = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
-    var comboData = metricValues.map(comboValues);
-    if (field.allowNone) comboData = comboData.concat([comboValues(NONE_VALUE)]);
-    var speedCombo = uiCombobox(context, "speedlimitsign").data(comboData);
-    var baseKey = field.key.replace(/:speed$/, "");
-    function comboValues(d2) {
-      var value2 = typeof d2 === "number" ? formatFloat(d2) : d2;
-      return { value: value2, title: value2 };
+    var rows = field.rows || [];
+    var families = field.families || {};
+    function cellBaseKey(column, cell) {
+      return families[column].key + ":" + cell.subtype;
     }
-    function speedLimitSign(selection2) {
+    function familyHasAnyValue(tags, column) {
+      return rows.some(function(row) {
+        var cell = row[column];
+        return cell && !!tags[cellBaseKey(column, cell) + ":speed"];
+      });
+    }
+    function speedLimitTable(selection2) {
       var wrap3 = selection2.selectAll(".form-field-input-wrap").data([0]);
       wrap3 = wrap3.enter().append("div").attr("class", "form-field-input-wrap form-field-input-" + field.type).merge(wrap3);
-      input = wrap3.selectAll("input.speedlimitsign-number").data([0]);
-      input = input.enter().append("input").attr("type", "text").attr("class", "speedlimitsign-number").attr("id", field.domId).call(utilNoAuto).call(speedCombo).merge(input);
-      input.on("input", change(true)).on("change", change()).on("blur", change());
+      var table = wrap3.selectAll("table.speed-limit-table").data([0]);
+      var tableEnter = table.enter().append("table").attr("class", "speed-limit-table");
+      var theadEnter = tableEnter.append("thead").append("tr");
+      theadEnter.append("th").attr("class", "speed-limit-table-name");
+      theadEnter.append("th").text("Speed Limit");
+      theadEnter.append("th").text("Distant Limit");
+      tableEnter.append("tbody");
+      table = table.merge(tableEnter);
+      var tr2 = table.select("tbody").selectAll("tr").data(rows);
+      var trEnter = tr2.enter().append("tr");
+      trEnter.append("td").attr("class", "speed-limit-table-name").text(function(row) {
+        return row.label;
+      });
+      COLUMNS.forEach(function(column) {
+        trEnter.append("td").each(function(row, i3) {
+          var cell = row[column];
+          if (!cell) return;
+          var input = select(this).append("input").attr("type", "text").attr("data-column", column).attr("placeholder", cell.allowNone ? 'e.g. 120, or "none"' : "").call(utilNoAuto);
+          inputs[i3 + "-" + column] = input;
+        });
+      });
+      table.selectAll("input").on("input", change(true)).on("change", change(false)).on("blur", change(false));
     }
     function change(onInput) {
-      return function() {
+      return function(d3_event, row) {
+        var input = select(this);
+        var column = input.attr("data-column");
+        var cell = row[column];
+        if (!cell) return;
         var value2 = utilGetSetValue(input).trim();
         dispatch12.call("change", this, function(tags) {
+          var base = cellBaseKey(column, cell);
+          var speedKey = base + ":speed";
+          var formKey = base + ":form";
           if (!value2) {
-            delete tags[baseKey];
-            delete tags[field.key];
-            delete tags[baseKey + ":form"];
-            return tags;
+            delete tags[base];
+            delete tags[speedKey];
+            delete tags[formKey];
+          } else if (cell.allowNone && value2.toLowerCase() === NONE_VALUE) {
+            tags[base] = cell.variantValue;
+            tags[speedKey] = NONE_VALUE;
+            tags[formKey] = "sign";
+          } else {
+            var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
+            if (isNaN(rawValue)) rawValue = value2;
+            tags[base] = cell.variantValue;
+            tags[speedKey] = onInput ? rawValue : context.cleanTagValue(rawValue);
+            tags[formKey] = "sign";
           }
-          if (field.allowNone && value2.toLowerCase() === NONE_VALUE) {
-            tags[baseKey] = field.variantValue;
-            tags[field.key] = NONE_VALUE;
-            tags[baseKey + ":form"] = "sign";
-            return tags;
+          var family = families[column];
+          if (familyHasAnyValue(tags, column)) {
+            tags[family.key] = family.value;
+          } else {
+            delete tags[family.key];
           }
-          var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
-          if (isNaN(rawValue)) rawValue = value2;
-          tags[baseKey] = field.variantValue;
-          tags[field.key] = onInput ? rawValue : context.cleanTagValue(rawValue);
-          tags[baseKey + ":form"] = "sign";
+          tags.railway = "signal";
           return tags;
         }, onInput);
       };
     }
-    speedLimitSign.tags = function(tags) {
-      var variantMatches = !tags[baseKey] || tags[baseKey] === field.variantValue;
-      var rawValue = variantMatches ? tags[field.key] : void 0;
-      var value2 = rawValue;
-      var isMixed = Array.isArray(value2);
-      if (!isMixed) {
-        if (field.allowNone && rawValue === NONE_VALUE) {
-          value2 = NONE_VALUE;
-        } else if (rawValue) {
-          value2 = parseInt(rawValue, 10);
-          value2 = isNaN(value2) ? rawValue : formatFloat(value2);
-        } else {
-          value2 = "";
-        }
-      }
-      utilGetSetValue(input, typeof value2 === "string" ? value2 : "").attr("title", isMixed ? value2.filter(Boolean).join("\n") : null).attr("placeholder", isMixed ? _t("inspector.multiple_values") : field.placeholder()).classed("mixed", isMixed);
+    speedLimitTable.tags = function(tags) {
+      rows.forEach(function(row, i3) {
+        COLUMNS.forEach(function(column) {
+          var cell = row[column];
+          var input = inputs[i3 + "-" + column];
+          if (!cell || !input || input.empty()) return;
+          var base = cellBaseKey(column, cell);
+          var variantMatches = !tags[base] || tags[base] === cell.variantValue;
+          var rawValue = variantMatches ? tags[base + ":speed"] : void 0;
+          var value2 = rawValue;
+          var isMixed = Array.isArray(value2);
+          if (!isMixed) {
+            if (cell.allowNone && rawValue === NONE_VALUE) {
+              value2 = NONE_VALUE;
+            } else if (rawValue) {
+              value2 = parseInt(rawValue, 10);
+              value2 = isNaN(value2) ? rawValue : formatFloat(value2);
+            } else {
+              value2 = "";
+            }
+          }
+          utilGetSetValue(input, typeof value2 === "string" ? value2 : "").classed("mixed", isMixed);
+        });
+      });
     };
-    speedLimitSign.focus = function() {
-      input.node().focus();
+    speedLimitTable.focus = function() {
+      var first = inputs[Object.keys(inputs)[0]];
+      if (first) first.node().focus();
     };
-    speedLimitSign.entityIDs = function() {
+    speedLimitTable.entityIDs = function() {
     };
-    return utilRebind(speedLimitSign, dispatch12, "on");
+    return utilRebind(speedLimitTable, dispatch12, "on");
   }
-  var NONE_VALUE;
-  var init_speed_limit_sign = __esm({
-    "modules/ui/fields/speed_limit_sign.js"() {
+  var NONE_VALUE, COLUMNS;
+  var init_speed_limit_table = __esm({
+    "modules/ui/fields/speed_limit_table.js"() {
       "use strict";
       init_d3_dispatch();
       init_d3_selection();
-      init_combobox();
       init_localizer2();
       init_util();
       init_input();
       NONE_VALUE = "none";
+      COLUMNS = ["speedLimit", "distant"];
     }
   });
 
@@ -88728,7 +88770,7 @@ ${tag}` : tag;
     uiFieldRoadspeed: () => uiFieldRoadspeed,
     uiFieldSchedule: () => uiFieldText,
     uiFieldSemiCombo: () => uiFieldCombo,
-    uiFieldSpeedLimitSign: () => uiFieldSpeedLimitSign,
+    uiFieldSpeedLimitTable: () => uiFieldSpeedLimitTable,
     uiFieldStructureRadio: () => uiFieldRadio,
     uiFieldTel: () => uiFieldText,
     uiFieldText: () => uiFieldText,
@@ -88755,7 +88797,7 @@ ${tag}` : tag;
       init_radio_variant();
       init_roadheight();
       init_roadspeed();
-      init_speed_limit_sign();
+      init_speed_limit_table();
       init_radio();
       init_restrictions();
       init_textarea();
@@ -88774,7 +88816,7 @@ ${tag}` : tag;
       init_radio_variant();
       init_roadheight();
       init_roadspeed();
-      init_speed_limit_sign();
+      init_speed_limit_table();
       init_restrictions();
       init_textarea();
       init_wikidata();
@@ -88807,7 +88849,7 @@ ${tag}` : tag;
         roadspeed: uiFieldRoadspeed,
         schedule: uiFieldText,
         semiCombo: uiFieldCombo,
-        speedLimitSign: uiFieldSpeedLimitSign,
+        speedLimitTable: uiFieldSpeedLimitTable,
         structureRadio: uiFieldRadio,
         tel: uiFieldText,
         text: uiFieldText,
@@ -88860,10 +88902,23 @@ ${tag}` : tag;
         const prefix = field.key + (field.key.endsWith(":") ? "" : ":");
         Object.keys(tags).filter((k3) => k3.startsWith(prefix)).forEach((key) => allKeys.add(key));
       }
-      if (field.type === "speedLimitSign" && field.key) {
-        const baseKey = field.key.replace(/:speed$/, "");
-        allKeys.add(baseKey);
-        allKeys.add(`${baseKey}:form`);
+      if (field.type === "speedLimitTable") {
+        const tableField = field;
+        const families = tableField.families || {};
+        Object.values(families).forEach((family) => allKeys.add(family.key));
+        if (tableField.rows) {
+          tableField.rows.forEach((row) => {
+            ["speedLimit", "distant"].forEach((column) => {
+              const cell = row[column];
+              const family = families[column];
+              if (!cell || !family) return;
+              const base = `${family.key}:${cell.subtype}`;
+              allKeys.add(base);
+              allKeys.add(`${base}:speed`);
+              allKeys.add(`${base}:form`);
+            });
+          });
+        }
       }
       if (field.type === "radioVariant" && field.key) {
         allKeys.add(`${field.key}:form`);
@@ -88886,6 +88941,17 @@ ${tag}` : tag;
   __export(preset_exports, {
     presetPreset: () => presetPreset
   });
+  function resolveSpeedIcon(iconSet, speedVal) {
+    if (speedVal === "none") {
+      return `iD-ormcz-signal-speed-${iconSet}-end`;
+    }
+    const num = parseInt(speedVal, 10);
+    const step2 = iconSet.startsWith("predvestnik") ? 10 : 5;
+    if (!isNaN(num) && num >= 10 && num <= 160 && num % step2 === 0) {
+      return `iD-ormcz-signal-speed-${iconSet}-${num}`;
+    }
+    return `iD-ormcz-signal-speed-${iconSet}-unknown`;
+  }
   function presetPreset(presetID, preset, addable, allFields = {}, allPresets = {}) {
     allFields = allFields || {};
     allPresets = allPresets || {};
@@ -88897,6 +88963,23 @@ ${tag}` : tag;
     let _searchAliasesStripped;
     _this.id = presetID;
     _this.safeid = utilSafeClassName(presetID);
+    const iconStackRules = preset.iconStack;
+    _this.iconStack = (tags) => {
+      if (iconStackRules && tags) {
+        const result2 = [];
+        for (const rule of iconStackRules) {
+          const variantVal = tags[rule.key];
+          if (variantVal === void 0) continue;
+          const iconSet = rule.variants[variantVal];
+          if (!iconSet) continue;
+          const speedVal = tags[`${rule.key}:speed`];
+          if (speedVal === void 0) continue;
+          result2.push(resolveSpeedIcon(iconSet, speedVal));
+        }
+        if (result2.length) return result2;
+      }
+      return _this.icon ? [_this.icon] : [];
+    };
     _this.originalTerms = preset.terms || [];
     _this.originalName = preset.name || "";
     _this.originalAliases = preset.aliases || [];
@@ -104184,10 +104267,10 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       var preset = _mainPresetIndex.match(entity, graph);
       return preset && preset.icon;
     }
-    function getDistinctiveSignalIcon(entity, graph) {
-      if (entity.tags.railway !== "signal") return null;
-      var picon = _mainPresetIndex.match(entity, graph).icon;
-      return picon && picon !== "temaki-railway_signals" ? picon : null;
+    function getDistinctiveSignalIcons(entity, graph) {
+      if (entity.tags.railway !== "signal") return [];
+      var icons = _mainPresetIndex.match(entity, graph).iconStack(entity.tags);
+      return icons.length === 1 && icons[0] === "temaki-railway_signals" ? [] : icons;
     }
     function getIconSize(iconId, cache) {
       if (iconId in cache) return cache[iconId];
@@ -104279,20 +104362,30 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         var picon = getIcon(entity, graph);
         return picon ? "#" + picon : "";
       }).attr("width", "12px").attr("height", "12px").attr("transform", "translate(-5.5, -20)");
-      var signalIconOverlay = groups2.selectAll(".signal-icon-overlay").data(function(d2) {
-        return showSignalIcons && getDistinctiveSignalIcon(d2, graph) ? [d2] : [];
-      }, fastEntityKey);
-      signalIconOverlay.exit().remove();
-      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(entity) {
-        var picon = getDistinctiveSignalIcon(entity, graph);
-        return picon ? "#" + picon : "";
+      var signalIconOverlay = groups2.selectAll(".signal-icon-overlay").data(function(entity) {
+        if (!showSignalIcons) return [];
+        var icons = getDistinctiveSignalIcons(entity, graph);
+        var items = new Array(icons.length);
+        var yOffset = 25.5;
+        for (var i3 = icons.length - 1; i3 >= 0; i3--) {
+          var size2 = getIconSize(icons[i3], signalIconSizes);
+          var h3 = size2 ? size2.height : 12;
+          items[i3] = { icon: icons[i3], index: i3, entity, yOffset };
+          yOffset += h3 + 2;
+        }
+        return items;
+      }, function(d2) {
+        return fastEntityKey(d2.entity) + "-" + d2.index;
       });
-      groups2.selectAll(".signal-icon-overlay").each(function(entity) {
-        var picon = getDistinctiveSignalIcon(entity, graph);
-        var size2 = picon && getIconSize(picon, signalIconSizes);
+      signalIconOverlay.exit().remove();
+      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(d2) {
+        return "#" + d2.icon;
+      });
+      groups2.selectAll(".signal-icon-overlay").each(function(d2) {
+        var size2 = getIconSize(d2.icon, signalIconSizes);
         var w2 = size2 ? size2.width : 12;
         var h3 = size2 ? size2.height : 12;
-        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + (0.5 - w2 / 2) + ", " + (-25.5 - h3) + ")");
+        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + (0.5 - w2 / 2) + ", " + (-d2.yOffset - h3) + ")");
       });
       touchLayer.call(drawTargets, graph, points2, filter4);
     }
@@ -104527,26 +104620,35 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       const circles = groups2.selectAll(".radius").data((d2) => context.selectedIDs().includes(d2.id) ? getRadiiInPixels(d2, projection2) : []);
       circles.exit().remove();
       circles.enter().insert("circle", ".shadow").attr("class", "radius").merge(circles).attr("r", (d2) => d2);
-      function getDistinctiveSignalIcon(d2) {
+      function getDistinctiveSignalIcons(d2) {
         var entity = graph.entity(d2.id);
-        if (entity.tags.railway !== "signal") return null;
-        var picon = _mainPresetIndex.match(entity, graph).icon;
-        return picon && picon !== "temaki-railway_signals" ? picon : null;
+        if (entity.tags.railway !== "signal") return [];
+        var icons2 = _mainPresetIndex.match(entity, graph).iconStack(entity.tags);
+        return icons2.length === 1 && icons2[0] === "temaki-railway_signals" ? [] : icons2;
       }
       var signalIconOverlay = groups2.selectAll(".signal-icon-overlay").data(function data(d2) {
-        return showSignalIcons && getDistinctiveSignalIcon(d2) ? [d2] : [];
-      }, fastEntityKey);
+        if (!showSignalIcons) return [];
+        var icons2 = getDistinctiveSignalIcons(d2);
+        var items = new Array(icons2.length);
+        var yOffset = 10;
+        for (var i3 = icons2.length - 1; i3 >= 0; i3--) {
+          var size2 = getIconSize(icons2[i3]);
+          items[i3] = { icon: icons2[i3], index: i3, id: d2.id, yOffset };
+          yOffset += (size2 ? size2.height : 12) + 2;
+        }
+        return items;
+      }, function(d2) {
+        return d2.id + "-" + d2.index;
+      });
       signalIconOverlay.exit().remove();
       signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(d2) {
-        var picon = getDistinctiveSignalIcon(d2);
-        return picon ? "#" + picon : "";
+        return "#" + d2.icon;
       });
       groups2.selectAll(".signal-icon-overlay").each(function(d2) {
-        var picon = getDistinctiveSignalIcon(d2);
-        var size2 = picon && getIconSize(picon);
+        var size2 = getIconSize(d2.icon);
         var w2 = size2 ? size2.width : 12;
         var h3 = size2 ? size2.height : 12;
-        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + -w2 / 2 + ", " + -(h3 + 10) + ")");
+        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + -w2 / 2 + ", " + -(h3 + d2.yOffset) + ")");
       });
       var dgroups = groups2.selectAll(".viewfieldgroup").data(function data(d2) {
         return zoom3 >= 18 && getDirections(d2).length ? [d2] : [];
@@ -105902,7 +106004,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../ui/fields/restrictions.js": () => Promise.resolve().then(() => (init_restrictions(), restrictions_exports)),
         "../ui/fields/roadheight.js": () => Promise.resolve().then(() => (init_roadheight(), roadheight_exports)),
         "../ui/fields/roadspeed.js": () => Promise.resolve().then(() => (init_roadspeed(), roadspeed_exports)),
-        "../ui/fields/speed_limit_sign.js": () => Promise.resolve().then(() => (init_speed_limit_sign(), speed_limit_sign_exports)),
+        "../ui/fields/speed_limit_table.js": () => Promise.resolve().then(() => (init_speed_limit_table(), speed_limit_table_exports)),
         "../ui/fields/tag_title.ts": () => Promise.resolve().then(() => (init_tag_title(), tag_title_exports)),
         "../ui/fields/textarea.js": () => Promise.resolve().then(() => (init_textarea(), textarea_exports)),
         "../ui/fields/wikidata.js": () => Promise.resolve().then(() => (init_wikidata(), wikidata_exports)),
@@ -108574,7 +108676,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     uiFieldRoadspeed: () => uiFieldRoadspeed,
     uiFieldSchedule: () => uiFieldText,
     uiFieldSemiCombo: () => uiFieldCombo,
-    uiFieldSpeedLimitSign: () => uiFieldSpeedLimitSign,
+    uiFieldSpeedLimitTable: () => uiFieldSpeedLimitTable,
     uiFieldStructureRadio: () => uiFieldRadio,
     uiFieldTel: () => uiFieldText,
     uiFieldText: () => uiFieldText,

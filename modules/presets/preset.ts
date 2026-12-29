@@ -33,6 +33,7 @@ export interface presetPreset extends Omit<Preset,
   matchGeometry(geometry: Geometry): boolean;
   matchAllGeometry(geometries: Geometry[]): boolean;
   matchScore(entityTags: Tags): number;
+  iconStack(tags?: Tags): string[];
   setTags(tags: Tags, geometry: Geometry, skipFieldDefaults?: boolean, loc?: Vec2): Tags;
   unsetTags(tags: Tags, geometry: Geometry, ignoringKeys?: string[], skipFieldDefaults?: boolean, loc?: Vec2): Tags;
   t: presetField['t'];
@@ -54,6 +55,23 @@ export interface presetPreset extends Omit<Preset,
   isFallback(): boolean;
   getParentPreset(): presetPreset | undefined;
   addable: GetSet<presetPreset, boolean>;
+}
+
+// Resolves a speed value to the sprite symbol id drawing that real number on
+// the named icon set (e.g. 'rychlostnik-n') - the "none" end-of-NS sentinel
+// maps to a dedicated "-end" icon, and a value with no exact matching icon
+// (off the sign's real display grid) falls back to an "-unknown" icon,
+// mirroring the source icon set's own convention for unrepresentable values.
+function resolveSpeedIcon(iconSet: string, speedVal: TagValue): string {
+  if (speedVal === 'none') {
+    return `iD-ormcz-signal-speed-${iconSet}-end`;
+  }
+  const num = parseInt(speedVal as string, 10);
+  const step = iconSet.startsWith('predvestnik') ? 10 : 5;
+  if (!isNaN(num) && num >= 10 && num <= 160 && num % step === 0) {
+    return `iD-ormcz-signal-speed-${iconSet}-${num}`;
+  }
+  return `iD-ormcz-signal-speed-${iconSet}-unknown`;
 }
 
 //
@@ -79,6 +97,30 @@ export function presetPreset(
   _this.id = presetID;
 
   _this.safeid = utilSafeClassName(presetID);  // for use in css classes, selectors, element ids
+
+  // `iconStack` (not part of the upstream schema) returns every icon that
+  // should currently be shown for this entity, in order - for most presets
+  // just `[icon]`, but a preset with `iconStack` rules (e.g. a sign preset
+  // covering several physical sign variants, each displaying its own
+  // number) returns one real, number-bearing icon per variant that's
+  // actually present, in the rules' own priority order.
+  const iconStackRules = (preset as { iconStack?: { key: string; variants: Record<string, string> }[] }).iconStack;
+  _this.iconStack = (tags?: Tags): string[] => {
+    if (iconStackRules && tags) {
+      const result: string[] = [];
+      for (const rule of iconStackRules) {
+        const variantVal = tags[rule.key];
+        if (variantVal === undefined) continue;
+        const iconSet = rule.variants[variantVal];
+        if (!iconSet) continue;
+        const speedVal = tags[`${rule.key}:speed`];
+        if (speedVal === undefined) continue;
+        result.push(resolveSpeedIcon(iconSet, speedVal));
+      }
+      if (result.length) return result;
+    }
+    return _this.icon ? [_this.icon] : [];
+  };
 
   _this.originalTerms = preset.terms || [];
 

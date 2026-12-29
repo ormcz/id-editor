@@ -10,7 +10,7 @@ export * from './localized';
 export * from './radio_variant';
 export * from './roadheight';
 export * from './roadspeed';
-export * from './speed_limit_sign';
+export * from './speed_limit_table';
 export * from './radio';
 export * from './restrictions';
 export * from './textarea';
@@ -58,7 +58,7 @@ import { uiFieldLocalized } from './localized';
 import { uiFieldRadioVariant } from './radio_variant';
 import { uiFieldRoadheight } from './roadheight';
 import { uiFieldRoadspeed } from './roadspeed';
-import { uiFieldSpeedLimitSign } from './speed_limit_sign';
+import { uiFieldSpeedLimitTable } from './speed_limit_table';
 import { uiFieldRestrictions } from './restrictions';
 import { uiFieldTextarea } from './textarea';
 import { uiFieldWikidata } from './wikidata';
@@ -92,7 +92,7 @@ export var uiFields = {
     roadspeed: uiFieldRoadspeed,
     schedule: uiFieldSchedule,
     semiCombo: uiFieldSemiCombo,
-    speedLimitSign: uiFieldSpeedLimitSign,
+    speedLimitTable: uiFieldSpeedLimitTable,
     structureRadio: uiFieldStructureRadio,
     tel: uiFieldTel,
     text: uiFieldText,

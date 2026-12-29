@@ -5707,6 +5707,61 @@
 }
 
 
+/* Field - Speed limit table (name / speed limit / distant limit)
+------------------------------------------------------- */
+.ideditor .form-field-input-speedLimitTable {
+    border: 1px solid var(--border-color);
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+}
+.ideditor .speed-limit-table {
+    table-layout: fixed;
+}
+.ideditor .speed-limit-table th {
+    background: var(--bg-color-2);
+    color: var(--passive-text-color);
+    font-size: 0.7rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+.ideditor .speed-limit-table th.speed-limit-table-name {
+    width: 30%;
+}
+.ideditor .speed-limit-table td {
+    border-top: 1px solid var(--border-color);
+    padding: 0;
+}
+.ideditor .speed-limit-table tbody tr:first-child td {
+    border-top: 0;
+}
+.ideditor .speed-limit-table td.speed-limit-table-name {
+    padding: 0 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ideditor .speed-limit-table input {
+    display: block;
+    width: 100%;
+    height: 2.1em;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 8px;
+}
+.ideditor .speed-limit-table td + td input {
+    border-inline-start: 1px solid var(--border-color);
+}
+.ideditor .speed-limit-table input:focus {
+    background: var(--active-bg-color);
+}
+
+
 /* Field - Structure
 ------------------------------------------------------- */
 .ideditor .structure-extras-wrap {

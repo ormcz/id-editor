@@ -1670,6 +1670,61 @@ input.date-selector {
 }
 
 
+/* Field - Speed limit table (name / speed limit / distant limit)
+------------------------------------------------------- */
+.form-field-input-speedLimitTable {
+    border: 1px solid var(--border-color);
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+}
+.speed-limit-table {
+    table-layout: fixed;
+}
+.speed-limit-table th {
+    background: var(--bg-color-2);
+    color: var(--passive-text-color);
+    font-size: 0.7rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+.speed-limit-table th.speed-limit-table-name {
+    width: 30%;
+}
+.speed-limit-table td {
+    border-top: 1px solid var(--border-color);
+    padding: 0;
+}
+.speed-limit-table tbody tr:first-child td {
+    border-top: 0;
+}
+.speed-limit-table td.speed-limit-table-name {
+    padding: 0 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.speed-limit-table input {
+    display: block;
+    width: 100%;
+    height: 2.1em;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 8px;
+}
+.speed-limit-table td + td input {
+    border-inline-start: 1px solid var(--border-color);
+}
+.speed-limit-table input:focus {
+    background: var(--active-bg-color);
+}
+
+
 /* Field - Structure
 ------------------------------------------------------- */
 .structure-extras-wrap {

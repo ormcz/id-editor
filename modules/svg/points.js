@@ -44,12 +44,13 @@ export function svgPoints(projection, context) {
         return preset && preset.icon;
     }
 
-    // a railway=signal point's own distinctive preset icon, or null if it
-    // didn't match a specific sign (just the generic fallback preset)
-    function getDistinctiveSignalIcon(entity, graph) {
-        if (entity.tags.railway !== 'signal') return null;
-        var picon = presetManager.match(entity, graph).icon;
-        return picon && picon !== 'temaki-railway_signals' ? picon : null;
+    // every icon that should currently be shown for a railway=signal point,
+    // in priority order - empty if it's not a signal or matched just the
+    // generic fallback preset (nothing distinctive to show)
+    function getDistinctiveSignalIcons(entity, graph) {
+        if (entity.tags.railway !== 'signal') return [];
+        var icons = presetManager.match(entity, graph).iconStack(entity.tags);
+        return icons.length === 1 && icons[0] === 'temaki-railway_signals' ? [] : icons;
     }
 
     // look up a sprite symbol's own authored size from its viewBox, so the
@@ -226,14 +227,26 @@ export function svgPoints(projection, context) {
             .attr('transform', 'translate(-5.5, -20)');
 
         // Signal icon overlay - when the "Show Signal Icons" toggle is on, draw
-        // each railway=signal point's own distinctive preset icon above the pin
-        // marker, at the icon's own native size (read from its viewBox), same
-        // as the equivalent vertex overlay in vertices.js
+        // every currently-present sign's own icon above the pin marker, stacked
+        // vertically (topmost = highest priority, i.e. first in the preset's
+        // iconStack order, closest to the pin = lowest priority), each at its
+        // own native size (read from its viewBox), same as the equivalent
+        // vertex overlay in vertices.js
         var signalIconOverlay = groups
             .selectAll('.signal-icon-overlay')
-            .data(function(d) {
-                return showSignalIcons && getDistinctiveSignalIcon(d, graph) ? [d] : [];
-            }, fastEntityKey);
+            .data(function(entity) {
+                if (!showSignalIcons) return [];
+                var icons = getDistinctiveSignalIcons(entity, graph);
+                var items = new Array(icons.length);
+                var yOffset = 25.5;
+                for (var i = icons.length - 1; i >= 0; i--) {
+                    var size = getIconSize(icons[i], signalIconSizes);
+                    var h = size ? size.height : 12;
+                    items[i] = { icon: icons[i], index: i, entity: entity, yOffset: yOffset };
+                    yOffset += h + 2;
+                }
+                return items;
+            }, function(d) { return fastEntityKey(d.entity) + '-' + d.index; });
 
         signalIconOverlay.exit()
             .remove();
@@ -241,25 +254,21 @@ export function svgPoints(projection, context) {
         signalIconOverlay.enter()
             .append('use')
             .attr('class', 'signal-icon-overlay')
-            .attr('xlink:href', function(entity) {
-                var picon = getDistinctiveSignalIcon(entity, graph);
-                return picon ? '#' + picon : '';
-            });
+            .attr('xlink:href', function(d) { return '#' + d.icon; });
 
         // size/position every overlay icon currently in the DOM (entered just
         // above, plus any already present from a prior update) - the pin marker
         // itself spans from y=0 (the point location) up to y=-23.5 (its top), so
-        // position the overlay with its bottom edge 2px above that
+        // the first (closest) icon's bottom edge sits 2px above that
         groups.selectAll('.signal-icon-overlay')
-            .each(function(entity) {
-                var picon = getDistinctiveSignalIcon(entity, graph);
-                var size = picon && getIconSize(picon, signalIconSizes);
+            .each(function(d) {
+                var size = getIconSize(d.icon, signalIconSizes);
                 var w = size ? size.width : 12;
                 var h = size ? size.height : 12;
                 d3_select(this)
                     .attr('width', w)
                     .attr('height', h)
-                    .attr('transform', 'translate(' + (0.5 - w / 2) + ', ' + (-25.5 - h) + ')');
+                    .attr('transform', 'translate(' + (0.5 - w / 2) + ', ' + (-d.yOffset - h) + ')');
             });
 
 
