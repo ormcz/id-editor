@@ -8,7 +8,6 @@ import { likelyRawNumberFormat } from './input';
 
 var NONE_VALUE = 'none';
 var COLUMNS = ['speedLimit', 'distant'];
-var METRIC_VALUES = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
 
 // A compact 3-column table (name / speed limit / distant limit) covering
 // both speed-sign families (railway:signal:speed_limit and
@@ -36,10 +35,20 @@ export function uiFieldSpeedLimitTable(field, context) {
         return { value: value, title: value };
     }
 
+    // the real signs' own displayable speed grid: rychlostníky step by 5,
+    // předvěstníky (showing speed / 10) only step by 10 - matches the
+    // numbered icon sets these same values resolve to via iconStack
+    function speedValuesFor(column) {
+        var step = column === 'distant' ? 10 : 5;
+        var values = [];
+        for (var v = 10; v <= 160; v += step) values.push(v);
+        return values;
+    }
+
     // "none" is offered first for rows that accept it (NS), ahead of the
-    // common round speed values
-    function comboDataFor(cell) {
-        var data = METRIC_VALUES.map(comboValue);
+    // speed values
+    function comboDataFor(column, cell) {
+        var data = speedValuesFor(column).map(comboValue);
         return cell.allowNone ? [comboValue(NONE_VALUE)].concat(data) : data;
     }
 
@@ -104,14 +113,22 @@ export function uiFieldSpeedLimitTable(field, context) {
                             .text('—');
                         return;
                     }
-                    var input = d3_select(this)
+                    // the combobox caret is inserted as a sibling of the
+                    // input, positioned via a negative margin that assumes a
+                    // flex row parent (same as .form-field-input-wrap) - wrap
+                    // in one here since the <td> itself must stay a plain
+                    // table-cell for the table's column layout
+                    var inputWrap = d3_select(this)
+                        .append('div')
+                        .attr('class', 'speed-limit-table-input-wrap');
+                    var input = inputWrap
                         .append('input')
                         .attr('type', 'text')
                         .attr('data-column', column)
                         .attr('placeholder', cell.allowNone ? 'e.g. 120, or "none"' : '')
                         .call(utilNoAuto)
                         .call(uiCombobox(context, 'speedlimittable-' + column + '-' + i)
-                            .data(comboDataFor(cell)));
+                            .data(comboDataFor(column, cell)));
                     inputs[i + '-' + column] = input;
                 });
         });

@@ -1706,9 +1706,16 @@ input.date-selector {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.speed-limit-table-input-wrap {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+}
 .speed-limit-table input {
     display: block;
+    flex: 1 1 auto;
     width: 100%;
+    min-width: 0;
     height: 2.1em;
     box-sizing: border-box;
     border: 0;
@@ -1716,7 +1723,7 @@ input.date-selector {
     background: transparent;
     padding: 0 8px;
 }
-.speed-limit-table td + td input {
+.speed-limit-table td + td .speed-limit-table-input-wrap {
     border-inline-start: 1px solid var(--border-color);
 }
 .speed-limit-table td.speed-limit-table-na {

@@ -87396,8 +87396,14 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
       var value2 = typeof v3 === "number" ? formatFloat(v3) : v3;
       return { value: value2, title: value2 };
     }
-    function comboDataFor(cell) {
-      var data = METRIC_VALUES.map(comboValue);
+    function speedValuesFor(column) {
+      var step2 = column === "distant" ? 10 : 5;
+      var values3 = [];
+      for (var v3 = 10; v3 <= 160; v3 += step2) values3.push(v3);
+      return values3;
+    }
+    function comboDataFor(column, cell) {
+      var data = speedValuesFor(column).map(comboValue);
       return cell.allowNone ? [comboValue(NONE_VALUE)].concat(data) : data;
     }
     function cellBaseKey(column, cell) {
@@ -87432,7 +87438,8 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
             select(this).attr("class", "speed-limit-table-na").text("\u2014");
             return;
           }
-          var input = select(this).append("input").attr("type", "text").attr("data-column", column).attr("placeholder", cell.allowNone ? 'e.g. 120, or "none"' : "").call(utilNoAuto).call(uiCombobox(context, "speedlimittable-" + column + "-" + i3).data(comboDataFor(cell)));
+          var inputWrap = select(this).append("div").attr("class", "speed-limit-table-input-wrap");
+          var input = inputWrap.append("input").attr("type", "text").attr("data-column", column).attr("placeholder", cell.allowNone ? 'e.g. 120, or "none"' : "").call(utilNoAuto).call(uiCombobox(context, "speedlimittable-" + column + "-" + i3).data(comboDataFor(column, cell)));
           inputs[i3 + "-" + column] = input;
         });
       });
@@ -87508,7 +87515,7 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     };
     return utilRebind(speedLimitTable, dispatch12, "on");
   }
-  var NONE_VALUE, COLUMNS, METRIC_VALUES;
+  var NONE_VALUE, COLUMNS;
   var init_speed_limit_table = __esm({
     "modules/ui/fields/speed_limit_table.js"() {
       "use strict";
@@ -87520,7 +87527,6 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
       init_input();
       NONE_VALUE = "none";
       COLUMNS = ["speedLimit", "distant"];
-      METRIC_VALUES = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
     }
   });
 
@@ -104299,6 +104305,25 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       cache[iconId] = size2;
       return size2;
     }
+    function iconSetKey(iconId) {
+      return iconId.replace(/-(?:\d+|unknown|end)$/, "");
+    }
+    function getIconSetMaxHeight(iconId, cache) {
+      var setKey = iconSetKey(iconId);
+      if (setKey in cache) return cache[setKey];
+      var maxHeight = null;
+      document.querySelectorAll('symbol[id^="iD-ormcz-signal-speed-"]').forEach(function(symbol) {
+        if (iconSetKey(symbol.id) !== setKey) return;
+        var viewBox = symbol.getAttribute("viewBox");
+        if (!viewBox) return;
+        var parts = viewBox.trim().split(/\s+/).map(Number);
+        if (parts.length === 4 && parts[3] > 0) {
+          maxHeight = Math.max(maxHeight || 0, parts[3]);
+        }
+      });
+      cache[setKey] = maxHeight;
+      return maxHeight;
+    }
     function addressShieldWidth(d2, selection2) {
       const width = textWidth(d2.tags["addr:housenumber"] || d2.tags["addr:housename"] || "", 10, selection2.node().parentElement);
       return clamp(width, 10, 34) + 8;
@@ -104340,6 +104365,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       var base = context.history().base();
       var showSignalIcons = context.map().activeForceSignalIcons();
       var signalIconSizes = {};
+      var signalIconSetHeights = {};
       function renderAsPoint(entity) {
         return entity.geometry(graph) === "point" && !(zoom3 >= 18 && entity.directions(graph, projection2).length);
       }
@@ -104382,9 +104408,9 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         var yOffset = 25.5;
         for (var i3 = icons.length - 1; i3 >= 0; i3--) {
           var size2 = getIconSize(icons[i3], signalIconSizes);
-          var h3 = size2 ? size2.height : 12;
+          var reservedHeight = getIconSetMaxHeight(icons[i3], signalIconSetHeights) || (size2 ? size2.height : 12);
           items[i3] = { icon: icons[i3], index: i3, entity, yOffset };
-          yOffset += h3 + 2;
+          yOffset += reservedHeight + 2;
         }
         return items;
       }, function(d2) {
@@ -104548,6 +104574,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       var base = context.history().base();
       var showSignalIcons = context.map().activeForceSignalIcons();
       var signalIconSizes = {};
+      var signalIconSetHeights = {};
       function getIcon(d2) {
         var entity = graph.entity(d2.id);
         if (entity.id in icons) return icons[entity.id];
@@ -104567,6 +104594,25 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         }
         signalIconSizes[iconId] = size2;
         return size2;
+      }
+      function iconSetKey(iconId) {
+        return iconId.replace(/-(?:\d+|unknown|end)$/, "");
+      }
+      function getIconSetMaxHeight(iconId) {
+        var setKey = iconSetKey(iconId);
+        if (setKey in signalIconSetHeights) return signalIconSetHeights[setKey];
+        var maxHeight = null;
+        document.querySelectorAll('symbol[id^="iD-ormcz-signal-speed-"]').forEach(function(symbol) {
+          if (iconSetKey(symbol.id) !== setKey) return;
+          var viewBox = symbol.getAttribute("viewBox");
+          if (!viewBox) return;
+          var parts = viewBox.trim().split(/\s+/).map(Number);
+          if (parts.length === 4 && parts[3] > 0) {
+            maxHeight = Math.max(maxHeight || 0, parts[3]);
+          }
+        });
+        signalIconSetHeights[setKey] = maxHeight;
+        return maxHeight;
       }
       function getDirections(entity) {
         return directions[entity.id] ||= entity.directions(graph, projection2);
@@ -104646,8 +104692,9 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         var yOffset = 10;
         for (var i3 = icons2.length - 1; i3 >= 0; i3--) {
           var size2 = getIconSize(icons2[i3]);
+          var reservedHeight = getIconSetMaxHeight(icons2[i3]) || (size2 ? size2.height : 12);
           items[i3] = { icon: icons2[i3], index: i3, id: d2.id, yOffset };
-          yOffset += (size2 ? size2.height : 12) + 2;
+          yOffset += reservedHeight + 2;
         }
         return items;
       }, function(d2) {

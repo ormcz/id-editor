@@ -73,6 +73,38 @@ export function svgPoints(projection, context) {
         return size;
     }
 
+    // the numbered speed-sign icons (iD-ormcz-signal-speed-<set>-<value>)
+    // each crop their own bounding box tightly around that value's digits -
+    // a 2-digit number's board can come out a few px shorter than a 3-digit
+    // one, even though the real sign is a fixed physical size. Rendering
+    // each at its own exact size (above) is still correct (no stretching),
+    // but RESERVING stack space by that same exact size would make the
+    // whole stack visibly jump/overlap whenever a value's digit count
+    // changes - so space is reserved using the largest variant found
+    // anywhere in that icon's set instead (mirrors vertices.js).
+    function iconSetKey(iconId) {
+        return iconId.replace(/-(?:\d+|unknown|end)$/, '');
+    }
+
+    function getIconSetMaxHeight(iconId, cache) {
+        var setKey = iconSetKey(iconId);
+        if (setKey in cache) return cache[setKey];
+
+        var maxHeight = null;
+        document.querySelectorAll('symbol[id^="iD-ormcz-signal-speed-"]').forEach(function(symbol) {
+            if (iconSetKey(symbol.id) !== setKey) return;
+            var viewBox = symbol.getAttribute('viewBox');
+            if (!viewBox) return;
+            var parts = viewBox.trim().split(/\s+/).map(Number);
+            if (parts.length === 4 && parts[3] > 0) {
+                maxHeight = Math.max(maxHeight || 0, parts[3]);
+            }
+        });
+
+        cache[setKey] = maxHeight;
+        return maxHeight;
+    }
+
     function addressShieldWidth(d, selection) {
         const width = textWidth(d.tags['addr:housenumber'] || d.tags['addr:housename'] || '', 10, selection.node().parentElement);
         return clamp(width, 10, 34) + 8;
@@ -136,6 +168,7 @@ export function svgPoints(projection, context) {
         var base = context.history().base();
         var showSignalIcons = context.map().activeForceSignalIcons();
         var signalIconSizes = {};
+        var signalIconSetHeights = {};
 
         // Points with a direction will render as vertices at higher zooms..
         function renderAsPoint(entity) {
@@ -241,9 +274,9 @@ export function svgPoints(projection, context) {
                 var yOffset = 25.5;
                 for (var i = icons.length - 1; i >= 0; i--) {
                     var size = getIconSize(icons[i], signalIconSizes);
-                    var h = size ? size.height : 12;
+                    var reservedHeight = getIconSetMaxHeight(icons[i], signalIconSetHeights) || (size ? size.height : 12);
                     items[i] = { icon: icons[i], index: i, entity: entity, yOffset: yOffset };
-                    yOffset += h + 2;
+                    yOffset += reservedHeight + 2;
                 }
                 return items;
             }, function(d) { return fastEntityKey(d.entity) + '-' + d.index; });

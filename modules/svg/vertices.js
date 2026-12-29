@@ -50,6 +50,7 @@ export function svgVertices(projection, context) {
         var base = context.history().base();
         var showSignalIcons = context.map().activeForceSignalIcons();
         var signalIconSizes = {};
+        var signalIconSetHeights = {};
 
 
         function getIcon(d) {
@@ -87,6 +88,38 @@ export function svgVertices(projection, context) {
 
             signalIconSizes[iconId] = size;
             return size;
+        }
+
+        // the numbered speed-sign icons (iD-ormcz-signal-speed-<set>-<value>)
+        // each crop their own bounding box tightly around that value's
+        // digits - a 2-digit number's board can come out a few px shorter
+        // than a 3-digit one, even though the real sign is a fixed physical
+        // size. Rendering each at its own exact size (above) is still
+        // correct (no stretching), but RESERVING stack space by that same
+        // exact size would make the whole stack visibly jump/overlap
+        // whenever a value's digit count changes - so space is reserved
+        // using the largest variant found anywhere in that icon's set instead.
+        function iconSetKey(iconId) {
+            return iconId.replace(/-(?:\d+|unknown|end)$/, '');
+        }
+
+        function getIconSetMaxHeight(iconId) {
+            var setKey = iconSetKey(iconId);
+            if (setKey in signalIconSetHeights) return signalIconSetHeights[setKey];
+
+            var maxHeight = null;
+            document.querySelectorAll('symbol[id^="iD-ormcz-signal-speed-"]').forEach(function(symbol) {
+                if (iconSetKey(symbol.id) !== setKey) return;
+                var viewBox = symbol.getAttribute('viewBox');
+                if (!viewBox) return;
+                var parts = viewBox.trim().split(/\s+/).map(Number);
+                if (parts.length === 4 && parts[3] > 0) {
+                    maxHeight = Math.max(maxHeight || 0, parts[3]);
+                }
+            });
+
+            signalIconSetHeights[setKey] = maxHeight;
+            return maxHeight;
         }
 
 
@@ -244,8 +277,9 @@ export function svgVertices(projection, context) {
                 var yOffset = 10;
                 for (var i = icons.length - 1; i >= 0; i--) {
                     var size = getIconSize(icons[i]);
+                    var reservedHeight = getIconSetMaxHeight(icons[i]) || (size ? size.height : 12);
                     items[i] = { icon: icons[i], index: i, id: d.id, yOffset: yOffset };
-                    yOffset += (size ? size.height : 12) + 2;
+                    yOffset += reservedHeight + 2;
                 }
                 return items;
             }, function(d) { return d.id + '-' + d.index; });

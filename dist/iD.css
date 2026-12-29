@@ -5743,9 +5743,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.ideditor .speed-limit-table-input-wrap {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+}
 .ideditor .speed-limit-table input {
     display: block;
+    flex: 1 1 auto;
     width: 100%;
+    min-width: 0;
     height: 2.1em;
     box-sizing: border-box;
     border: 0;
@@ -5753,7 +5760,7 @@
     background: transparent;
     padding: 0 8px;
 }
-.ideditor .speed-limit-table td + td input {
+.ideditor .speed-limit-table td + td .speed-limit-table-input-wrap {
     border-inline-start: 1px solid var(--border-color);
 }
 .ideditor .speed-limit-table td.speed-limit-table-na {
