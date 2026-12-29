@@ -176,21 +176,28 @@ export function uiFieldSpeedLimitTable(field, context) {
                         : parseLocaleFloat(value);
                     if (isNaN(rawValue)) rawValue = value;
                     tags[base] = cell.variantValue;
-                    tags[speedKey] = onInput ? rawValue : context.cleanTagValue(rawValue);
+                    // tag values must always be strings - parseFloat/
+                    // parseLocaleFloat above can return a raw number, which
+                    // isn't cleaned away until blur (same deferred-cleaning
+                    // convention as input.js's change()), but still has to
+                    // be stringified immediately or anything that assumes
+                    // tags are strings (e.g. the raw tag editor) breaks on it
+                    tags[speedKey] = onInput ? String(rawValue) : context.cleanTagValue(rawValue);
                     tags[formKey] = 'sign';
                 }
 
+                // the family's top-level marker tag (e.g.
+                // railway:signal:speed_limit=CZ-D1:rychlostnik) is what the
+                // Rychlostník/Předvěstník/combo presets actually match on -
+                // set it the first time any row in this column gets a value,
+                // but never remove it again just because every row was
+                // cleared back out, so the entity stays matched to whichever
+                // of those presets it currently is, even mid-edit
                 var family = families[column];
                 if (familyHasAnyValue(tags, column)) {
                     tags[family.key] = family.value;
-                } else {
-                    delete tags[family.key];
                 }
 
-                // the preset applies no tags of its own on selection (so it
-                // can stay shown as the active preset, via iD's "weak
-                // preset" rule, while the table is still empty) - this field
-                // is what actually establishes the feature as a signal
                 tags.railway = 'signal';
 
                 return tags;

@@ -87470,14 +87470,12 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
             var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
             if (isNaN(rawValue)) rawValue = value2;
             tags[base] = cell.variantValue;
-            tags[speedKey] = onInput ? rawValue : context.cleanTagValue(rawValue);
+            tags[speedKey] = onInput ? String(rawValue) : context.cleanTagValue(rawValue);
             tags[formKey] = "sign";
           }
           var family = families[column];
           if (familyHasAnyValue(tags, column)) {
             tags[family.key] = family.value;
-          } else {
-            delete tags[family.key];
           }
           tags.railway = "signal";
           return tags;
@@ -99866,6 +99864,7 @@ ${tag}` : tag;
           if (overrideColors && d2 !== "iD-sprite") {
             select(node).selectAll("path").attr("fill", "currentColor");
           }
+          context.map().pan([0, 0]);
         }).catch(function() {
         });
       });

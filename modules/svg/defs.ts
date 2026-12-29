@@ -327,6 +327,15 @@ export function svgDefs(context: iD.Context) {
                             d3_select(node).selectAll('path')
                                 .attr('fill', 'currentColor');
                         }
+                        // this sheet's <symbol> defs didn't exist until just
+                        // now - anything already drawn that reads a symbol's
+                        // own viewBox to size/space itself (e.g. the signal
+                        // icon overlay) may have rendered too early, using
+                        // fallback sizing, if it was the first thing on the
+                        // page to use one of these icons. Force a redraw so
+                        // it gets a chance to recompute now that the real
+                        // symbols are in the DOM.
+                        context.map().pan([0, 0]);
                     })
                     .catch(function() {
                         /* ignore */
