@@ -89017,11 +89017,6 @@ ${tag}` : tag;
       if ((field.type === "radioVariant" || field.type === "checkVariant") && field.key) {
         allKeys.add(`${field.key}:form`);
       }
-      const companionTag = field.companionTag;
-      if (companionTag) {
-        allKeys.add(companionTag.key);
-        allKeys.add(`${companionTag.key}:form`);
-      }
       return [...allKeys];
     };
     return _this;

@@ -119,13 +119,13 @@ export function presetField(fieldID: string, field: Field) {
         // also covers :form=sign, written alongside field.key - see uiFieldRadioVariant/uiFieldCheckVariant
         allKeys.add(`${field.key}:form`);
     }
-    // companionTag isn't tied to a specific field type - any field can
-    // declare it (see modules/ui/field.js's applyCompanionTag)
-    const companionTag = (field as unknown as { companionTag?: { key: string } }).companionTag;
-    if (companionTag) {
-        allKeys.add(companionTag.key);
-        allKeys.add(`${companionTag.key}:form`);
-    }
+    // deliberately NOT including companionTag's key here: allKeys() is what
+    // the field's own remove/revert buttons act on (see field.js's remove()/
+    // revert()), and more than one field can independently cause the
+    // companion tag to be set (e.g. the backup checkbox, frequency, and
+    // shape fields all write the same companion) - there's no way to tell
+    // whether THIS field is the one that caused it, so the safe default is
+    // to never let removing/reverting a dependent field touch it
     return [...allKeys];
   };
 
