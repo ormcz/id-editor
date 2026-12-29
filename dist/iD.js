@@ -87392,6 +87392,14 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     var parseLocaleFloat = _mainLocalizer.floatParser(_mainLocalizer.languageCode());
     var rows = field.rows || [];
     var families = field.families || {};
+    function comboValue(v3) {
+      var value2 = typeof v3 === "number" ? formatFloat(v3) : v3;
+      return { value: value2, title: value2 };
+    }
+    function comboDataFor(cell) {
+      var data = METRIC_VALUES.map(comboValue);
+      return cell.allowNone ? [comboValue(NONE_VALUE)].concat(data) : data;
+    }
     function cellBaseKey(column, cell) {
       return families[column].key + ":" + cell.subtype;
     }
@@ -87420,8 +87428,11 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
       COLUMNS.forEach(function(column) {
         trEnter.append("td").each(function(row, i3) {
           var cell = row[column];
-          if (!cell) return;
-          var input = select(this).append("input").attr("type", "text").attr("data-column", column).attr("placeholder", cell.allowNone ? 'e.g. 120, or "none"' : "").call(utilNoAuto);
+          if (!cell) {
+            select(this).attr("class", "speed-limit-table-na").text("\u2014");
+            return;
+          }
+          var input = select(this).append("input").attr("type", "text").attr("data-column", column).attr("placeholder", cell.allowNone ? 'e.g. 120, or "none"' : "").call(utilNoAuto).call(uiCombobox(context, "speedlimittable-" + column + "-" + i3).data(comboDataFor(cell)));
           inputs[i3 + "-" + column] = input;
         });
       });
@@ -87497,17 +87508,19 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     };
     return utilRebind(speedLimitTable, dispatch12, "on");
   }
-  var NONE_VALUE, COLUMNS;
+  var NONE_VALUE, COLUMNS, METRIC_VALUES;
   var init_speed_limit_table = __esm({
     "modules/ui/fields/speed_limit_table.js"() {
       "use strict";
       init_d3_dispatch();
       init_d3_selection();
+      init_combobox();
       init_localizer2();
       init_util();
       init_input();
       NONE_VALUE = "none";
       COLUMNS = ["speedLimit", "distant"];
+      METRIC_VALUES = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
     }
   });
 

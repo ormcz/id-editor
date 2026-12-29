@@ -1683,12 +1683,11 @@ input.date-selector {
 }
 .speed-limit-table th {
     background: var(--bg-color-2);
-    color: var(--passive-text-color);
-    font-size: 0.7rem;
-    font-weight: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    padding: 4px 8px;
+    color: var(--text-color);
+    font-weight: bold;
+    font-size: inherit;
+    text-align: start;
+    padding: 5px 8px 4px;
     border-bottom: 1px solid var(--border-color);
 }
 .speed-limit-table th.speed-limit-table-name {
@@ -1718,6 +1717,18 @@ input.date-selector {
     padding: 0 8px;
 }
 .speed-limit-table td + td input {
+    border-inline-start: 1px solid var(--border-color);
+}
+.speed-limit-table td.speed-limit-table-na {
+    text-align: center;
+    color: var(--muted-text-color);
+    background: repeating-linear-gradient(
+        135deg,
+        var(--bg-color-2),
+        var(--bg-color-2) 6px,
+        var(--bg-color) 6px,
+        var(--bg-color) 12px
+    );
     border-inline-start: 1px solid var(--border-color);
 }
 .speed-limit-table input:focus {

@@ -1,12 +1,14 @@
 import { dispatch as d3_dispatch } from 'd3-dispatch';
 import { select as d3_select } from 'd3-selection';
 
+import { uiCombobox } from '../combobox';
 import { localizer } from '../../core/localizer';
 import { utilGetSetValue, utilNoAuto, utilRebind } from '../../util';
 import { likelyRawNumberFormat } from './input';
 
 var NONE_VALUE = 'none';
 var COLUMNS = ['speedLimit', 'distant'];
+var METRIC_VALUES = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
 
 // A compact 3-column table (name / speed limit / distant limit) covering
 // both speed-sign families (railway:signal:speed_limit and
@@ -28,6 +30,18 @@ export function uiFieldSpeedLimitTable(field, context) {
     var parseLocaleFloat = localizer.floatParser(localizer.languageCode());
     var rows = field.rows || [];
     var families = field.families || {};
+
+    function comboValue(v) {
+        var value = typeof v === 'number' ? formatFloat(v) : v;
+        return { value: value, title: value };
+    }
+
+    // "none" is offered first for rows that accept it (NS), ahead of the
+    // common round speed values
+    function comboDataFor(cell) {
+        var data = METRIC_VALUES.map(comboValue);
+        return cell.allowNone ? [comboValue(NONE_VALUE)].concat(data) : data;
+    }
 
     function cellBaseKey(column, cell) {
         return families[column].key + ':' + cell.subtype;
@@ -82,13 +96,22 @@ export function uiFieldSpeedLimitTable(field, context) {
                 .append('td')
                 .each(function(row, i) {
                     var cell = row[column];
-                    if (!cell) return;
+                    if (!cell) {
+                        // no such sign in this family - make that visually
+                        // obvious rather than leaving a blank-looking cell
+                        d3_select(this)
+                            .attr('class', 'speed-limit-table-na')
+                            .text('—');
+                        return;
+                    }
                     var input = d3_select(this)
                         .append('input')
                         .attr('type', 'text')
                         .attr('data-column', column)
                         .attr('placeholder', cell.allowNone ? 'e.g. 120, or "none"' : '')
-                        .call(utilNoAuto);
+                        .call(utilNoAuto)
+                        .call(uiCombobox(context, 'speedlimittable-' + column + '-' + i)
+                            .data(comboDataFor(cell)));
                     inputs[i + '-' + column] = input;
                 });
         });
