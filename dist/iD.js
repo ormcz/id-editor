@@ -35588,6 +35588,7 @@ ${source}
       "crossing",
       "service",
       "sport",
+      "usage",
       "public_transport",
       "location",
       "parking",
@@ -35601,6 +35602,34 @@ ${source}
       "bicycle",
       "foot"
     ];
+    const signalCategories = {
+      "main": "main",
+      "main_repeated": "main",
+      "combined": "main",
+      "combined_repeated": "main",
+      "distant": "distant",
+      "distant_repeated": "distant",
+      "shunting": "shunting",
+      "shunting_repeated": "shunting",
+      "speed_limit": "speed",
+      "speed_limit_distant": "speed",
+      // Czech Railway Signalling (Signs) proposal categories
+      // https://wiki.openstreetmap.org/wiki/Proposal:Czech_Railway_Signalling_(Signs)
+      "minor": "minor",
+      "minor_distant": "minor",
+      "stop": "stop",
+      "station_distant": "stop",
+      "whistle": "whistle",
+      "slope": "slope",
+      "electricity": "electricity",
+      "train_protection": "electricity",
+      "helper_engine": "electricity",
+      "fouling_point": "misc",
+      "snowplow": "misc",
+      "rack": "misc",
+      "wheel_scrubber": "misc",
+      "station": "misc"
+    };
     var _tags = function(entity) {
       return entity.tags;
     };
@@ -35676,6 +35705,11 @@ ${source}
         if (!v3 || v3 === "no" || k3 === primary) continue;
         classes.push("tag-" + k3);
         classes.push("tag-" + k3 + "-" + v3);
+      }
+      for (let [key, cls] of Object.entries(signalCategories)) {
+        if (t4[`railway:signal:${key}`]) {
+          classes.push(`tag-railway-signal-${cls}`);
+        }
       }
       if (primary === "highway" && !osmPathHighwayTagValues[t4.highway] || primary === "aeroway") {
         if (t4.highway !== "track") {
@@ -49142,16 +49176,16 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
   var init_package = __esm({
     "package.json"() {
       package_default = {
-        name: "@openstreetmap/id",
+        name: "@ormcz/id-editor",
         version: "2.43.0",
         description: "A friendly editor for OpenStreetMap",
         main: "dist/iD.min.js",
         repository: {
           type: "git",
-          url: "git+https://github.com/openstreetmap/iD.git"
+          url: "git+https://github.com/ormcz/id-editor.git"
         },
-        homepage: "https://github.com/openstreetmap/iD",
-        bugs: "https://github.com/openstreetmap/iD/issues",
+        homepage: "https://github.com/ormcz/id-editor",
+        bugs: "https://github.com/ormcz/id-editor/issues",
         keywords: [
           "editor",
           "openstreetmap"
@@ -54363,6 +54397,154 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
     }
   });
 
+  // modules/validations/ormcz_electricity_single_direction.js
+  var ormcz_electricity_single_direction_exports = {};
+  __export(ormcz_electricity_single_direction_exports, {
+    validationOrmczElectricitySingleDirection: () => validationOrmczElectricitySingleDirection
+  });
+  function validationOrmczElectricitySingleDirection() {
+    const type2 = "ormcz_electricity_single_direction";
+    const validation = function checkElectricitySingleDirection(entity) {
+      const tags = entity.tags;
+      if (tags["railway:signal:electricity"] !== ALL_DIRECTIONS_VALUE) return [];
+      const turnDirection = tags["railway:signal:electricity:turn_direction"];
+      if (!turnDirection) return [];
+      const directions = turnDirection.split(";").filter(Boolean);
+      if (directions.length !== 1) return [];
+      const direction = directions[0];
+      const specificValue = specificSignByDirection[direction];
+      if (!specificValue) return [];
+      return [new validationIssue({
+        type: type2,
+        severity: "warning",
+        message: function(context) {
+          const currEntity = context.hasEntity(this.entityIds[0]);
+          return currEntity ? _t.append(`issues.${type2}.message`, {
+            feature: utilDisplayLabel(currEntity, context.graph()),
+            direction
+          }) : "";
+        },
+        reference: showReference,
+        entityIds: [entity.id],
+        dynamicFixes: () => [
+          new validationIssueFix({
+            icon: "iD-icon-apply",
+            title: _t.append(`issues.${type2}.fix.title`),
+            onClick: function(context) {
+              const entityId = this.issue.entityIds[0];
+              const currEntity = context.entity(entityId);
+              const newTags = Object.assign({}, currEntity.tags);
+              newTags["railway:signal:electricity"] = specificValue;
+              delete newTags["railway:signal:electricity:turn_direction"];
+              context.perform(
+                actionChangeTags(entityId, newTags),
+                _t(`issues.${type2}.fix.annotation`)
+              );
+            }
+          })
+        ]
+      })];
+      function showReference(selection2) {
+        selection2.selectAll(".issue-reference").data([0]).enter().append("div").attr("class", "issue-reference").call(_t.append(`issues.${type2}.reference`));
+      }
+    };
+    validation.type = type2;
+    return validation;
+  }
+  var ALL_DIRECTIONS_VALUE, specificSignByDirection;
+  var init_ormcz_electricity_single_direction = __esm({
+    "modules/validations/ormcz_electricity_single_direction.js"() {
+      "use strict";
+      init_change_tags();
+      init_localizer2();
+      init_utilDisplayLabel();
+      init_validation();
+      ALL_DIRECTIONS_VALUE = "CZ-D1:vsechny_koleje_bez_trakcniho_vedeni";
+      specificSignByDirection = {
+        left: "CZ-D1:kolej_doleva_bez_trakcniho_vedeni",
+        right: "CZ-D1:kolej_doprava_bez_trakcniho_vedeni",
+        through: "CZ-D1:kolej_primo_bez_trakcniho_vedeni"
+      };
+    }
+  });
+
+  // modules/validations/ormcz_usage_service_conflict.js
+  var ormcz_usage_service_conflict_exports = {};
+  __export(ormcz_usage_service_conflict_exports, {
+    validationOrmczUsageServiceConflict: () => validationOrmczUsageServiceConflict
+  });
+  function validationOrmczUsageServiceConflict() {
+    const type2 = "ormcz_usage_service_conflict";
+    const validation = function checkUsageServiceConflict(entity) {
+      const tags = entity.tags;
+      if (!railwayValues[tags.railway]) return [];
+      if (!conflictingUsageValues[tags.usage]) return [];
+      if (!tags.service) return [];
+      return [new validationIssue({
+        type: type2,
+        severity: "warning",
+        message: function(context) {
+          const currEntity = context.hasEntity(this.entityIds[0]);
+          return currEntity ? _t.append(`issues.${type2}.message`, {
+            feature: utilDisplayLabel(currEntity, context.graph()),
+            usage: tags.usage,
+            service: tags.service
+          }) : "";
+        },
+        reference: showReference,
+        entityIds: [entity.id],
+        dynamicFixes: () => [
+          createIssueFix("usage"),
+          createIssueFix("service")
+        ]
+      })];
+      function createIssueFix(tagToRemove) {
+        return new validationIssueFix({
+          icon: "iD-operation-delete",
+          title: _t.append("issues.fix.remove_named_tag.title", { tag: tagToRemove }),
+          onClick: function(context) {
+            const entityId = this.issue.entityIds[0];
+            const currEntity = context.entity(entityId);
+            const newTags = Object.assign({}, currEntity.tags);
+            delete newTags[tagToRemove];
+            context.perform(
+              actionChangeTags(entityId, newTags),
+              _t("issues.fix.remove_named_tag.annotation", { tag: tagToRemove })
+            );
+          }
+        });
+      }
+      function showReference(selection2) {
+        selection2.selectAll(".issue-reference").data([0]).enter().append("div").attr("class", "issue-reference").call(_t.append(`issues.${type2}.reference`));
+      }
+    };
+    validation.type = type2;
+    return validation;
+  }
+  var railwayValues, conflictingUsageValues;
+  var init_ormcz_usage_service_conflict = __esm({
+    "modules/validations/ormcz_usage_service_conflict.js"() {
+      "use strict";
+      init_change_tags();
+      init_localizer2();
+      init_utilDisplayLabel();
+      init_validation();
+      railwayValues = {
+        rail: true,
+        subway: true,
+        tram: true,
+        monorail: true,
+        narrow_gauge: true,
+        miniature: true,
+        preserved: true
+      };
+      conflictingUsageValues = {
+        main: true,
+        branch: true
+      };
+    }
+  });
+
   // modules/ui/confirm.ts
   var confirm_exports = {};
   __export(confirm_exports, {
@@ -55190,6 +55372,8 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
     validationMissingRole: () => validationMissingRole,
     validationMissingTag: () => validationMissingTag,
     validationMutuallyExclusiveTags: () => validationMutuallyExclusiveTags,
+    validationOrmczElectricitySingleDirection: () => validationOrmczElectricitySingleDirection,
+    validationOrmczUsageServiceConflict: () => validationOrmczUsageServiceConflict,
     validationOsmApiLimits: () => validationOsmApiLimits,
     validationOutdatedTags: () => validationOutdatedTags,
     validationPrivateData: () => validationPrivateData,
@@ -55211,6 +55395,8 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
       init_missing_role();
       init_missing_tag();
       init_mutually_exclusive_tags();
+      init_ormcz_electricity_single_direction();
+      init_ormcz_usage_service_conflict();
       init_osm_api_limits();
       init_outdated_tags();
       init_private_data();
@@ -65066,37 +65252,27 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
   });
 
   // config/id.js
-  var presetsCdnUrl, ociCdnUrl, wmfSitematrixCdnUrl, nsiCdnUrl, defaultOsmApiConnections, osmApiConnections, taginfoApiUrl, nominatimApiUrl, showDonationMessage;
+  var presetsCdnUrl, ociCdnUrl, wmfSitematrixCdnUrl, nsiCdnUrl, osmApiConnections, taginfoApiUrl, nominatimApiUrl, showDonationMessage;
   var init_id = __esm({
     "config/id.js"() {
       "use strict";
-      presetsCdnUrl = "https://cdn.jsdelivr.net/npm/@openstreetmap/id-tagging-schema@{presets_version}/";
+      presetsCdnUrl = "http://localhost:8099/";
       ociCdnUrl = "https://cdn.jsdelivr.net/npm/osm-community-index@{version}/";
       wmfSitematrixCdnUrl = "https://cdn.jsdelivr.net/npm/wmf-sitematrix@{version}/";
       nsiCdnUrl = "https://cdn.jsdelivr.net/npm/name-suggestion-index@{version}/";
-      defaultOsmApiConnections = {
-        live: {
-          url: "https://www.openstreetmap.org",
-          apiUrl: "https://api.openstreetmap.org",
-          client_id: "0tmNTmd0Jo1dQp4AUmMBLtGiD9YpMuXzHefitcuVStc"
-        },
-        dev: {
-          url: "https://api06.dev.openstreetmap.org",
-          client_id: "Ee1wWJ6UlpERbF6BfTNOpwn0R8k_06mvMXdDUkeHMgw"
-        }
-      };
       osmApiConnections = [];
       if (false) {
         osmApiConnections.push({
-          url: null,
-          apiUrl: null,
+          url: "https://www.openstreetmap.org",
+          apiUrl: "https://api.openstreetmap.org",
           client_id: null
         });
-      } else if (false) {
-        osmApiConnections.push(defaultOsmApiConnections[null]);
       } else {
-        osmApiConnections.push(defaultOsmApiConnections.live);
-        osmApiConnections.push(defaultOsmApiConnections.dev);
+        osmApiConnections.push({
+          url: "https://www.openstreetmap.org",
+          apiUrl: "https://api.openstreetmap.org",
+          client_id: "z4_V2c6Xz-FVBbTb28YCoyvtyE2HCRgfA_2UwR_-Xxg"
+        });
       }
       taginfoApiUrl = "https://taginfo.openstreetmap.org/api/4/";
       nominatimApiUrl = "https://nominatim.openstreetmap.org/";
@@ -68615,6 +68791,9 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
     defineRule("rail", function isRail(tags) {
       return (!!tags.railway || tags.landuse === "railway") && !(traffic_roads[tags.highway] || service_roads[tags.highway] || paths[tags.highway]) && !osmLifecyclePrefixes[tags.railway];
     });
+    defineRule("catenary", function isRail(tags) {
+      return tags.power?.includes("catenary");
+    });
     defineRule("pistes", function isPiste(tags) {
       return tags["piste:type"];
     });
@@ -69357,6 +69536,90 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
     }
   });
 
+  // modules/ui/sections/map_style_options.ts
+  var map_style_options_exports = {};
+  __export(map_style_options_exports, {
+    CustomColorsKinds: () => CustomColorsKinds,
+    SignalIconsKinds: () => SignalIconsKinds,
+    uiSectionMapStyleOptions: () => uiSectionMapStyleOptions
+  });
+  function uiSectionMapStyleOptions(context) {
+    const section = uiSection("fill-area", context).label(() => _t.append("map_data.style_options")).disclosureContent(renderDisclosureContent).expandedByDefault(false);
+    function renderDisclosureContent(selection2) {
+      const container = selection2.selectAll("ul.layer-fill-list").data([0]);
+      container.enter().append("ul").attr("class", "layer-list layer-fill-list").merge(container).call(drawListItems, context.map().areaFillOptions, "radio", "area_fill", setFill, isActiveFill);
+      const container2 = selection2.selectAll("ul.layer-visual-diff-list").data([0]);
+      container2.enter().append("ul").attr("class", "layer-list layer-visual-diff-list").merge(container2).call(
+        drawListItems,
+        ["highlight_edits"],
+        "checkbox",
+        "visual_diff",
+        toggleHighlightEdited,
+        () => context.surface().classed("highlight-edited")
+      );
+      const container3 = selection2.selectAll("ul.layer-custom-color-list").data([0]);
+      container3.enter().append("ul").attr("class", "layer-list layer-custom-color-list").merge(container3).call(drawListItems, CustomColorsKinds, "checkbox", "custom_color", toggleCustomColor, isActiveCustomColor);
+      const container4 = selection2.selectAll("ul.layer-signal-icons-list").data([0]);
+      container4.enter().append("ul").attr("class", "layer-list layer-signal-icons-list").merge(container4).call(drawListItems, SignalIconsKinds, "checkbox", "signal_icons", toggleForceSignalIcons, isActiveForceSignalIcons);
+    }
+    function drawListItems(selection2, data, type2, name2, change, active2) {
+      let items = selection2.selectAll("li").data(data);
+      items.exit().remove();
+      const enter = items.enter().append("li").call(
+        uiTooltip().title((d2) => _t.append(`${name2}.${d2}.tooltip`)).keys((d2) => {
+          let key = d2 === "wireframe" ? _t("area_fill.wireframe.key") : null;
+          if (d2 === "highlight_edits") key = _t("map_data.highlight_edits.key");
+          return key ? [key] : null;
+        }).placement("top")
+      );
+      const label = enter.append("label");
+      label.append("input").attr("type", type2).attr("name", name2).on("change", change);
+      label.append("span").each(function(d2) {
+        select(this).call(_t.append(`${name2}.${d2}.description`));
+      });
+      items = items.merge(enter);
+      items.classed("active", active2).selectAll("input").property("checked", active2).property("indeterminate", false);
+    }
+    function isActiveFill(d2) {
+      return context.map().activeAreaFill() === d2;
+    }
+    function toggleHighlightEdited(d3_event) {
+      d3_event.preventDefault();
+      context.map().toggleHighlightEdited();
+    }
+    function setFill(ignored, d2) {
+      context.map().activeAreaFill(d2);
+    }
+    function toggleCustomColor(d3_event, d2) {
+      d3_event.preventDefault();
+      context.map().toggleActiveCustomColor(d2);
+    }
+    function isActiveCustomColor(d2) {
+      return context.map().activeCustomColor(d2);
+    }
+    function toggleForceSignalIcons(d3_event) {
+      d3_event.preventDefault();
+      context.map().toggleActiveForceSignalIcons();
+    }
+    function isActiveForceSignalIcons() {
+      return context.map().activeForceSignalIcons();
+    }
+    context.map().on("changeHighlighting.ui_style, changeAreaFill.ui_style, changeCustomColor.ui_style, changeForceSignalIcons.ui_style", section.reRender);
+    return section;
+  }
+  var CustomColorsKinds, SignalIconsKinds;
+  var init_map_style_options = __esm({
+    "modules/ui/sections/map_style_options.ts"() {
+      "use strict";
+      init_d3_selection();
+      init_localizer2();
+      init_tooltip();
+      init_section();
+      CustomColorsKinds = ["custom_color_signals", "custom_color_rails", "custom_color_catenary"];
+      SignalIconsKinds = ["force_signal_icons"];
+    }
+  });
+
   // modules/renderer/map.js
   var map_exports = {};
   __export(map_exports, {
@@ -69369,7 +69632,9 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
       "crossEditableZoom",
       "hitMinZoom",
       "changeHighlighting",
-      "changeAreaFill"
+      "changeAreaFill",
+      "changeCustomColor",
+      "changeForceSignalIcons"
     );
     var projection2 = context.projection;
     var curtainProjection = context.curtainProjection;
@@ -69478,6 +69743,7 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
         }).on("gesturechange.surface", gestureChange);
       }
       updateAreaFill();
+      updateCustomColor();
       _doubleUpHandler.on("doubleUp.map", function(d3_event, p02) {
         if (!_dblClickZoomEnabled) return;
         if (typeof d3_event.target.__data__ === "object" && // or area fills
@@ -70131,6 +70397,33 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
         surface.classed("fill-" + opt, Boolean(opt === activeFill));
       });
     }
+    map4.activeCustomColor = function(kind, val) {
+      if (!arguments.length) return false;
+      if (arguments.length < 2) return corePreferences(kind) === "yes" || false;
+      corePreferences(kind, val ? "yes" : "no");
+      updateCustomColor();
+      map4.pan([0, 0]);
+      dispatch12.call("changeCustomColor", this);
+      return map4;
+    };
+    map4.toggleActiveCustomColor = function(kind) {
+      map4.activeCustomColor(kind, !map4.activeCustomColor(kind));
+    };
+    function updateCustomColor() {
+      CustomColorsKinds.forEach(function(kind) {
+        surface.classed(kind, map4.activeCustomColor(kind));
+      });
+    }
+    map4.activeForceSignalIcons = function(val) {
+      if (!arguments.length) return corePreferences("force_signal_icons") === "yes" || false;
+      corePreferences("force_signal_icons", val ? "yes" : "no");
+      map4.pan([0, 0]);
+      dispatch12.call("changeForceSignalIcons", this);
+      return map4;
+    };
+    map4.toggleActiveForceSignalIcons = function() {
+      map4.activeForceSignalIcons(!map4.activeForceSignalIcons());
+    };
     map4.layers = () => drawLayers;
     map4.doubleUpHandler = function() {
       return _doubleUpHandler;
@@ -70158,6 +70451,7 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
       init_rebind();
       init_zoom_pan();
       init_double_up();
+      init_map_style_options();
       TILESIZE = 256;
       minZoom = 2;
       maxZoom = 24;
@@ -79526,7 +79820,7 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
         }
       }
     }
-    function renderSvgIcon(container, picon, geom, isFramed, category, tagClasses) {
+    function renderSvgIcon(container, picon, geom, isFramed, category, tagClasses, isUnframedSignal) {
       const isMaki = picon && /^maki-/.test(picon);
       const isTemaki = picon && /^temaki-/.test(picon);
       const isFa = picon && /^fa[srb]-/.test(picon);
@@ -79536,7 +79830,7 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
       let icon2 = container.selectAll(".preset-icon").data(picon ? [0] : []);
       icon2.exit().remove();
       icon2 = icon2.enter().append("div").attr("class", "preset-icon").call(svgIcon("")).merge(icon2);
-      icon2.attr("class", "preset-icon " + (geom ? geom + "-geom" : "")).classed("category", category).classed("framed", isFramed).classed("preset-icon-iD", isiDIcon);
+      icon2.attr("class", "preset-icon " + (geom ? geom + "-geom" : "")).classed("category", category).classed("framed", isFramed).classed("signal-icon-unframed", isUnframedSignal).classed("preset-icon-iD", isiDIcon);
       icon2.selectAll("svg").attr("class", "icon " + picon + " " + (!isiDIcon && geom !== "line" ? "" : tagClasses));
       icon2.selectAll("use").attr("href", "#" + picon);
     }
@@ -79581,8 +79875,11 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
       const imageURL = showThirdPartyIcons === "true" && p2.imageURL;
       const picon = getIcon(p2, geom);
       const isCategory = !p2.setTags;
+      const isSignal = !isCategory && p2.tags && p2.tags.railway === "signal";
+      const isDefaultSignalIcon = isSignal && picon === "temaki-railway_signals";
+      const isUnframedSignal = isSignal && !isDefaultSignalIcon && (geom === "vertex" || geom === "point");
       const drawPoint = false;
-      const drawVertex = picon !== null && geom === "vertex";
+      const drawVertex = picon !== null && geom === "vertex" && !isUnframedSignal;
       const drawLine = picon && geom === "line" && !isFallback && !isCategory;
       const drawArea = picon && geom === "area" && !isFallback && !isCategory;
       const drawRoute = picon && geom === "route";
@@ -79604,7 +79901,7 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
       renderSquareFill(container, drawArea, tagClasses);
       renderLine(container, drawLine, tagClasses);
       renderRoute(container, drawRoute, p2);
-      renderSvgIcon(container, picon, geom, isFramed, isCategory, tagClasses);
+      renderSvgIcon(container, picon, geom, isFramed, isCategory, tagClasses, isUnframedSignal);
       renderImageIcon(container, imageURL);
     }
     presetIcon.preset = function(val) {
@@ -84520,67 +84817,6 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     }
   });
 
-  // modules/ui/sections/map_style_options.ts
-  var map_style_options_exports = {};
-  __export(map_style_options_exports, {
-    uiSectionMapStyleOptions: () => uiSectionMapStyleOptions
-  });
-  function uiSectionMapStyleOptions(context) {
-    const section = uiSection("fill-area", context).label(() => _t.append("map_data.style_options")).disclosureContent(renderDisclosureContent).expandedByDefault(false);
-    function renderDisclosureContent(selection2) {
-      const container = selection2.selectAll("ul.layer-fill-list").data([0]);
-      container.enter().append("ul").attr("class", "layer-list layer-fill-list").merge(container).call(drawListItems, context.map().areaFillOptions, "radio", "area_fill", setFill, isActiveFill);
-      const container2 = selection2.selectAll("ul.layer-visual-diff-list").data([0]);
-      container2.enter().append("ul").attr("class", "layer-list layer-visual-diff-list").merge(container2).call(
-        drawListItems,
-        ["highlight_edits"],
-        "checkbox",
-        "visual_diff",
-        toggleHighlightEdited,
-        () => context.surface().classed("highlight-edited")
-      );
-    }
-    function drawListItems(selection2, data, type2, name2, change, active2) {
-      let items = selection2.selectAll("li").data(data);
-      items.exit().remove();
-      const enter = items.enter().append("li").call(
-        uiTooltip().title((d2) => _t.append(`${name2}.${d2}.tooltip`)).keys((d2) => {
-          let key = d2 === "wireframe" ? _t("area_fill.wireframe.key") : null;
-          if (d2 === "highlight_edits") key = _t("map_data.highlight_edits.key");
-          return key ? [key] : null;
-        }).placement("top")
-      );
-      const label = enter.append("label");
-      label.append("input").attr("type", type2).attr("name", name2).on("change", change);
-      label.append("span").each(function(d2) {
-        select(this).call(_t.append(`${name2}.${d2}.description`));
-      });
-      items = items.merge(enter);
-      items.classed("active", active2).selectAll("input").property("checked", active2).property("indeterminate", false);
-    }
-    function isActiveFill(d2) {
-      return context.map().activeAreaFill() === d2;
-    }
-    function toggleHighlightEdited(d3_event) {
-      d3_event.preventDefault();
-      context.map().toggleHighlightEdited();
-    }
-    function setFill(ignored, d2) {
-      context.map().activeAreaFill(d2);
-    }
-    context.map().on("changeHighlighting.ui_style, changeAreaFill.ui_style", section.reRender);
-    return section;
-  }
-  var init_map_style_options = __esm({
-    "modules/ui/sections/map_style_options.ts"() {
-      "use strict";
-      init_d3_selection();
-      init_localizer2();
-      init_tooltip();
-      init_section();
-    }
-  });
-
   // modules/ui/settings/local_photos.js
   var local_photos_exports = {};
   __export(local_photos_exports, {
@@ -86705,6 +86941,146 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     }
   });
 
+  // modules/ui/fields/incline.js
+  var incline_exports = {};
+  __export(incline_exports, {
+    uiFieldIncline: () => uiFieldIncline
+  });
+  function uiFieldIncline(field, context) {
+    var dispatch12 = dispatch("change");
+    var unitInput = select(null);
+    var input = select(null);
+    var _tags;
+    var formatFloat = _mainLocalizer.floatFormatter(_mainLocalizer.languageCode());
+    var parseLocaleFloat = _mainLocalizer.floatParser(_mainLocalizer.languageCode());
+    function incline(selection2) {
+      var wrap3 = selection2.selectAll(".form-field-input-wrap").data([0]);
+      wrap3 = wrap3.enter().append("div").attr("class", "form-field-input-wrap form-field-input-" + field.type).merge(wrap3);
+      input = wrap3.selectAll("input.incline-number").data([0]);
+      input = input.enter().append("input").attr("type", "text").attr("class", "incline-number").attr("id", field.domId).call(utilNoAuto).merge(input);
+      input.on("change", change).on("blur", change);
+      unitInput = wrap3.selectAll("input.incline-unit").data([0]);
+      unitInput = unitInput.enter().append("input").attr("type", "text").attr("class", "incline-unit").attr("value", PERMILLE).attr("readonly", "readonly").attr("aria-label", _t("inspector.permille_unit")).call(utilNoAuto).merge(unitInput);
+    }
+    function change() {
+      var tag = {};
+      var value2 = utilGetSetValue(input).trim();
+      if (!value2 && Array.isArray(_tags[field.key])) return;
+      if (!value2) {
+        tag[field.key] = void 0;
+      } else {
+        var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
+        if (isNaN(rawValue)) {
+          tag[field.key] = context.cleanTagValue(value2);
+        } else {
+          tag[field.key] = context.cleanTagValue(rawValue + " " + PERMILLE);
+        }
+      }
+      dispatch12.call("change", this, tag);
+    }
+    incline.tags = function(tags) {
+      _tags = tags;
+      var rawValue = tags[field.key];
+      var value2 = rawValue;
+      var isMixed = Array.isArray(value2);
+      if (!isMixed && value2) {
+        var numeric = parseFloat(String(value2).replace(PERMILLE, "").trim());
+        value2 = isNaN(numeric) ? rawValue : formatFloat(numeric);
+      }
+      utilGetSetValue(input, typeof value2 === "string" ? value2 : "").attr("title", isMixed ? value2.filter(Boolean).join("\n") : null).attr("placeholder", isMixed ? _t("inspector.multiple_values") : field.placeholder()).classed("mixed", isMixed);
+    };
+    incline.focus = function() {
+      input.node().focus();
+    };
+    incline.entityIDs = function() {
+    };
+    return utilRebind(incline, dispatch12, "on");
+  }
+  var PERMILLE;
+  var init_incline = __esm({
+    "modules/ui/fields/incline.js"() {
+      "use strict";
+      init_d3_dispatch();
+      init_d3_selection();
+      init_localizer2();
+      init_util();
+      init_input();
+      PERMILLE = "\u2030";
+    }
+  });
+
+  // modules/ui/fields/incline_down.js
+  var incline_down_exports = {};
+  __export(incline_down_exports, {
+    uiFieldInclineDown: () => uiFieldInclineDown
+  });
+  function uiFieldInclineDown(field, context) {
+    var dispatch12 = dispatch("change");
+    var unitInput = select(null);
+    var input = select(null);
+    var _tags;
+    var formatFloat = _mainLocalizer.floatFormatter(_mainLocalizer.languageCode());
+    var parseLocaleFloat = _mainLocalizer.floatParser(_mainLocalizer.languageCode());
+    function inclineDown(selection2) {
+      var wrap3 = selection2.selectAll(".form-field-input-wrap").data([0]);
+      wrap3 = wrap3.enter().append("div").attr("class", "form-field-input-wrap form-field-input-" + field.type).merge(wrap3);
+      input = wrap3.selectAll("input.incline-number").data([0]);
+      input = input.enter().append("input").attr("type", "text").attr("class", "incline-number").attr("id", field.domId).call(utilNoAuto).merge(input);
+      input.on("input", change(true)).on("change", change()).on("blur", change());
+      unitInput = wrap3.selectAll("input.incline-unit").data([0]);
+      unitInput = unitInput.enter().append("input").attr("type", "text").attr("class", "incline-unit").attr("value", PERMILLE2).attr("readonly", "readonly").attr("aria-label", _t("inspector.permille_unit")).call(utilNoAuto).merge(unitInput);
+    }
+    function change(onInput) {
+      return function() {
+        var tag = {};
+        var value2 = utilGetSetValue(input).trim();
+        if (!value2 && Array.isArray(_tags[field.key])) return;
+        if (!value2) {
+          tag[field.key] = void 0;
+        } else {
+          var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
+          if (isNaN(rawValue)) {
+            tag[field.key] = onInput ? value2 : context.cleanTagValue(value2);
+          } else {
+            var magnitude = Math.abs(rawValue);
+            var signed = magnitude === 0 ? 0 : -magnitude;
+            tag[field.key] = onInput ? signed + " " + PERMILLE2 : context.cleanTagValue(signed + " " + PERMILLE2);
+          }
+        }
+        dispatch12.call("change", this, tag, onInput);
+      };
+    }
+    inclineDown.tags = function(tags) {
+      _tags = tags;
+      var rawValue = tags[field.key];
+      var value2 = rawValue;
+      var isMixed = Array.isArray(value2);
+      if (!isMixed && value2) {
+        var numeric = parseFloat(String(value2).replace(PERMILLE2, "").trim());
+        value2 = isNaN(numeric) ? rawValue : formatFloat(Math.abs(numeric));
+      }
+      utilGetSetValue(input, typeof value2 === "string" ? value2 : "").attr("title", isMixed ? value2.filter(Boolean).join("\n") : null).attr("placeholder", isMixed ? _t("inspector.multiple_values") : field.placeholder()).classed("mixed", isMixed);
+    };
+    inclineDown.focus = function() {
+      input.node().focus();
+    };
+    inclineDown.entityIDs = function() {
+    };
+    return utilRebind(inclineDown, dispatch12, "on");
+  }
+  var PERMILLE2;
+  var init_incline_down = __esm({
+    "modules/ui/fields/incline_down.js"() {
+      "use strict";
+      init_d3_dispatch();
+      init_d3_selection();
+      init_localizer2();
+      init_util();
+      init_input();
+      PERMILLE2 = "\u2030";
+    }
+  });
+
   // modules/ui/fields/roadheight.js
   var roadheight_exports = {};
   __export(roadheight_exports, {
@@ -86956,6 +87332,138 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
       init_localizer2();
       init_util();
       init_input();
+    }
+  });
+
+  // modules/ui/fields/speed_end.js
+  var speed_end_exports = {};
+  __export(speed_end_exports, {
+    uiFieldSpeedEnd: () => uiFieldSpeedEnd
+  });
+  function uiFieldSpeedEnd(field, context) {
+    var dispatch12 = dispatch("change");
+    var unitInput = select(null);
+    var input = select(null);
+    var _tags;
+    var _isImperial = false;
+    var _isEnd = false;
+    var formatFloat = _mainLocalizer.floatFormatter(_mainLocalizer.languageCode());
+    var parseLocaleFloat = _mainLocalizer.floatParser(_mainLocalizer.languageCode());
+    var metricValues = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+    var imperialValues = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
+    var speedCombo = uiCombobox(context, "speedend").data(metricValues.map(comboValues));
+    var unitCombo = uiCombobox(context, "speedend-unit").data(["km/h", "mph", END_VALUE].map(comboValues));
+    function comboValues(d2) {
+      var value2 = typeof d2 === "number" ? formatFloat(d2) : d2;
+      return {
+        value: value2,
+        title: value2
+      };
+    }
+    function speedEnd(selection2) {
+      var wrap3 = selection2.selectAll(".form-field-input-wrap").data([0]);
+      wrap3 = wrap3.enter().append("div").attr("class", "form-field-input-wrap form-field-input-" + field.type).merge(wrap3);
+      input = wrap3.selectAll("input.speedend-number").data([0]);
+      input = input.enter().append("input").attr("type", "text").attr("class", "speedend-number").attr("id", field.domId).call(utilNoAuto).call(speedCombo).merge(input);
+      input.on("input", change(true)).on("change", change()).on("blur", change());
+      unitInput = wrap3.selectAll("input.speedend-unit").data([0]);
+      unitInput = unitInput.enter().append("input").attr("type", "text").attr("class", "speedend-unit").attr("aria-label", _t("inspector.speed_unit")).call(utilNoAuto).call(unitCombo).merge(unitInput);
+      unitInput.on("blur", changeUnit).on("change", changeUnit);
+    }
+    function changeUnit() {
+      var unit2 = utilGetSetValue(unitInput);
+      if (unit2 === END_VALUE) {
+        _isEnd = true;
+      } else {
+        _isEnd = false;
+        _isImperial = unit2 === "mph";
+      }
+      updateInputState();
+      change()();
+    }
+    function setUnitSuggestions() {
+      speedCombo.data((_isImperial ? imperialValues : metricValues).map(comboValues));
+    }
+    function updateInputState() {
+      setUnitSuggestions();
+      utilGetSetValue(unitInput, _isEnd ? END_VALUE : _isImperial ? "mph" : "km/h");
+      input.classed("disabled", _isEnd).attr("readonly", _isEnd ? "readonly" : null);
+      if (_isEnd) {
+        utilGetSetValue(input, "");
+      }
+    }
+    function change(onInput) {
+      return function() {
+        var tag = {};
+        if (_isEnd) {
+          tag[field.key] = END_VALUE;
+          dispatch12.call("change", this, tag, onInput);
+          return;
+        }
+        var value2 = utilGetSetValue(input).trim();
+        if (value2.toLowerCase() === END_VALUE) {
+          _isEnd = true;
+          updateInputState();
+          tag[field.key] = END_VALUE;
+          dispatch12.call("change", this, tag, onInput);
+          return;
+        }
+        if (!value2 && Array.isArray(_tags[field.key])) return;
+        if (!value2) {
+          tag[field.key] = void 0;
+        } else {
+          var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
+          if (isNaN(rawValue)) rawValue = value2;
+          if (isNaN(rawValue) || !_isImperial) {
+            tag[field.key] = onInput ? rawValue : context.cleanTagValue(rawValue);
+          } else {
+            tag[field.key] = onInput ? rawValue + " mph" : context.cleanTagValue(rawValue + " mph");
+          }
+        }
+        dispatch12.call("change", this, tag, onInput);
+      };
+    }
+    speedEnd.tags = function(tags) {
+      _tags = tags;
+      var rawValue = tags[field.key];
+      var value2 = rawValue;
+      var isMixed = Array.isArray(value2);
+      if (!isMixed) {
+        _isEnd = rawValue === END_VALUE;
+        if (_isEnd) {
+          value2 = "";
+        } else if (rawValue) {
+          _isImperial = typeof rawValue === "string" && rawValue.indexOf("mph") >= 0;
+          value2 = parseInt(rawValue, 10);
+          value2 = isNaN(value2) ? rawValue : formatFloat(value2);
+        } else {
+          _isImperial = false;
+        }
+      } else {
+        _isEnd = false;
+        _isImperial = false;
+      }
+      updateInputState();
+      utilGetSetValue(input, typeof value2 === "string" ? value2 : "").attr("title", isMixed ? value2.filter(Boolean).join("\n") : null).attr("placeholder", isMixed ? _t("inspector.multiple_values") : field.placeholder()).classed("mixed", isMixed);
+    };
+    speedEnd.focus = function() {
+      input.node().focus();
+    };
+    speedEnd.entityIDs = function() {
+    };
+    return utilRebind(speedEnd, dispatch12, "on");
+  }
+  var END_VALUE;
+  var init_speed_end = __esm({
+    "modules/ui/fields/speed_end.js"() {
+      "use strict";
+      init_d3_dispatch();
+      init_d3_selection();
+      init_combobox();
+      init_localizer2();
+      init_util();
+      init_input();
+      END_VALUE = "end";
     }
   });
 
@@ -88202,6 +88710,8 @@ ${tag}` : tag;
     uiFieldDirectionalCombo: () => uiFieldDirectionalCombo,
     uiFieldEmail: () => uiFieldText,
     uiFieldIdentifier: () => uiFieldText,
+    uiFieldIncline: () => uiFieldIncline,
+    uiFieldInclineDown: () => uiFieldInclineDown,
     uiFieldInteger: () => uiFieldText,
     uiFieldLocalized: () => uiFieldLocalized,
     uiFieldManyCombo: () => uiFieldCombo,
@@ -88215,6 +88725,7 @@ ${tag}` : tag;
     uiFieldRoadspeed: () => uiFieldRoadspeed,
     uiFieldSchedule: () => uiFieldText,
     uiFieldSemiCombo: () => uiFieldCombo,
+    uiFieldSpeedEnd: () => uiFieldSpeedEnd,
     uiFieldStructureRadio: () => uiFieldRadio,
     uiFieldTel: () => uiFieldText,
     uiFieldText: () => uiFieldText,
@@ -88235,9 +88746,12 @@ ${tag}` : tag;
       init_access();
       init_address();
       init_directional_combo();
+      init_incline();
+      init_incline_down();
       init_localized();
       init_roadheight();
       init_roadspeed();
+      init_speed_end();
       init_radio();
       init_restrictions();
       init_textarea();
@@ -88250,9 +88764,12 @@ ${tag}` : tag;
       init_access();
       init_address();
       init_directional_combo();
+      init_incline();
+      init_incline_down();
       init_localized();
       init_roadheight();
       init_roadspeed();
+      init_speed_end();
       init_restrictions();
       init_textarea();
       init_wikidata();
@@ -88269,10 +88786,10 @@ ${tag}` : tag;
         directionalCombo: uiFieldDirectionalCombo,
         email: uiFieldText,
         identifier: uiFieldText,
+        incline: uiFieldIncline,
+        inclineDown: uiFieldInclineDown,
         integer: uiFieldText,
         localized: uiFieldLocalized,
-        roadheight: uiFieldRoadheight,
-        roadspeed: uiFieldRoadspeed,
         manyCombo: uiFieldCombo,
         multiCombo: uiFieldCombo,
         networkCombo: uiFieldCombo,
@@ -88280,8 +88797,11 @@ ${tag}` : tag;
         onewayCheck: uiFieldCheck,
         radio: uiFieldRadio,
         restrictions: uiFieldRestrictions,
+        roadheight: uiFieldRoadheight,
+        roadspeed: uiFieldRoadspeed,
         schedule: uiFieldText,
         semiCombo: uiFieldCombo,
+        speedEnd: uiFieldSpeedEnd,
         structureRadio: uiFieldRadio,
         tel: uiFieldText,
         text: uiFieldText,
@@ -103645,6 +104165,30 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     function sortY(a5, b11) {
       return b11.loc[1] - a5.loc[1];
     }
+    function getIcon(entity, graph) {
+      if (entity.tags.railway === "signal") return "temaki-railway_signals";
+      var preset = _mainPresetIndex.match(entity, graph);
+      return preset && preset.icon;
+    }
+    function getDistinctiveSignalIcon(entity, graph) {
+      if (entity.tags.railway !== "signal") return null;
+      var picon = _mainPresetIndex.match(entity, graph).icon;
+      return picon && picon !== "temaki-railway_signals" ? picon : null;
+    }
+    function getIconSize(iconId, cache) {
+      if (iconId in cache) return cache[iconId];
+      var size2 = null;
+      var symbol = document.getElementById(iconId);
+      var viewBox = symbol && symbol.getAttribute("viewBox");
+      if (viewBox) {
+        var parts = viewBox.trim().split(/\s+/).map(Number);
+        if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+          size2 = { width: parts[2], height: parts[3] };
+        }
+      }
+      cache[iconId] = size2;
+      return size2;
+    }
     function addressShieldWidth(d2, selection2) {
       const width = textWidth(d2.tags["addr:housenumber"] || d2.tags["addr:housename"] || "", 10, selection2.node().parentElement);
       return clamp(width, 10, 34) + 8;
@@ -103684,6 +104228,8 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       var wireframe = context.surface().classed("fill-wireframe");
       var zoom3 = geoScaleToZoom(projection2.scale());
       var base = context.history().base();
+      var showSignalIcons = context.map().activeForceSignalIcons();
+      var signalIconSizes = {};
       function renderAsPoint(entity) {
         return entity.geometry(graph) === "point" && !(zoom3 >= 18 && entity.directions(graph, projection2).length);
       }
@@ -103702,7 +104248,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         select(this).append("ellipse").attr("cx", 0.5).attr("cy", 1).attr("rx", 6.5).attr("ry", 3).attr("class", "stroke");
       });
       enter.append("path").call(markerPath, "stroke");
-      enter.append("use").attr("transform", "translate(-5.5, -20)").attr("class", "icon").attr("width", "12px").attr("height", "12px");
+      enter.append("use").attr("class", "icon");
       groups2 = groups2.merge(enter).attr("transform", svgPointTransform(projection2)).classed("added", function(d2) {
         return !base.entities[d2.id];
       }).classed("moved", function(d2) {
@@ -103716,9 +104262,23 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       groups2.select(".shadow");
       groups2.select(".stroke");
       groups2.select(".icon").attr("xlink:href", function(entity) {
-        var preset = _mainPresetIndex.match(entity, graph);
-        var picon = preset && preset.icon;
+        var picon = getIcon(entity, graph);
         return picon ? "#" + picon : "";
+      }).attr("width", "12px").attr("height", "12px").attr("transform", "translate(-5.5, -20)");
+      var signalIconOverlay = groups2.selectAll(".signal-icon-overlay").data(function(d2) {
+        return showSignalIcons && getDistinctiveSignalIcon(d2, graph) ? [d2] : [];
+      }, fastEntityKey);
+      signalIconOverlay.exit().remove();
+      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(entity) {
+        var picon = getDistinctiveSignalIcon(entity, graph);
+        return picon ? "#" + picon : "";
+      });
+      groups2.selectAll(".signal-icon-overlay").each(function(entity) {
+        var picon = getDistinctiveSignalIcon(entity, graph);
+        var size2 = picon && getIconSize(picon, signalIconSizes);
+        var w2 = size2 ? size2.width : 12;
+        var h3 = size2 ? size2.height : 12;
+        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + (0.5 - w2 / 2) + ", " + (-25.5 - h3) + ")");
       });
       touchLayer.call(drawTargets, graph, points2, filter4);
     }
@@ -103866,11 +104426,27 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       var z3 = zoom3 < 17 ? 0 : zoom3 < 18 ? 1 : 2;
       var activeID = context.activeID();
       var base = context.history().base();
+      var showSignalIcons = context.map().activeForceSignalIcons();
+      var signalIconSizes = {};
       function getIcon(d2) {
         var entity = graph.entity(d2.id);
         if (entity.id in icons) return icons[entity.id];
-        icons[entity.id] = entity.hasInterestingTags() && _mainPresetIndex.match(entity, graph).icon;
+        icons[entity.id] = entity.tags.railway === "signal" ? "temaki-railway_signals" : entity.hasInterestingTags() && _mainPresetIndex.match(entity, graph).icon;
         return icons[entity.id];
+      }
+      function getIconSize(iconId) {
+        if (iconId in signalIconSizes) return signalIconSizes[iconId];
+        var size2 = null;
+        var symbol = document.getElementById(iconId);
+        var viewBox = symbol && symbol.getAttribute("viewBox");
+        if (viewBox) {
+          var parts = viewBox.trim().split(/\s+/).map(Number);
+          if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+            size2 = { width: parts[2], height: parts[3] };
+          }
+        }
+        signalIconSizes[iconId] = size2;
+        return size2;
       }
       function getDirections(entity) {
         return directions[entity.id] ||= entity.directions(graph, projection2);
@@ -103919,13 +104495,45 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         return zoom3 >= 17 && getIcon(d2) ? [d2] : [];
       }, fastEntityKey);
       iconUse.exit().remove();
-      iconUse.enter().append("use").attr("class", "icon").attr("width", "12px").attr("height", "12px").attr("transform", "translate(-6, -6)").attr("xlink:href", function(d2) {
+      function inCircleIconSize(d2) {
+        var entity = graph.entity(d2.id);
+        return entity.tags.railway === "vacancy_detection" ? 16 : 12;
+      }
+      iconUse.enter().append("use").attr("class", "icon").attr("width", function(d2) {
+        return inCircleIconSize(d2) + "px";
+      }).attr("height", function(d2) {
+        return inCircleIconSize(d2) + "px";
+      }).attr("transform", function(d2) {
+        var s3 = inCircleIconSize(d2);
+        return "translate(" + -s3 / 2 + ", " + -s3 / 2 + ")";
+      }).attr("xlink:href", function(d2) {
         var picon = getIcon(d2);
         return picon ? "#" + picon : "";
       });
       const circles = groups2.selectAll(".radius").data((d2) => context.selectedIDs().includes(d2.id) ? getRadiiInPixels(d2, projection2) : []);
       circles.exit().remove();
       circles.enter().insert("circle", ".shadow").attr("class", "radius").merge(circles).attr("r", (d2) => d2);
+      function getDistinctiveSignalIcon(d2) {
+        var entity = graph.entity(d2.id);
+        if (entity.tags.railway !== "signal") return null;
+        var picon = _mainPresetIndex.match(entity, graph).icon;
+        return picon && picon !== "temaki-railway_signals" ? picon : null;
+      }
+      var signalIconOverlay = groups2.selectAll(".signal-icon-overlay").data(function data(d2) {
+        return showSignalIcons && getDistinctiveSignalIcon(d2) ? [d2] : [];
+      }, fastEntityKey);
+      signalIconOverlay.exit().remove();
+      signalIconOverlay.enter().append("use").attr("class", "signal-icon-overlay").attr("xlink:href", function(d2) {
+        var picon = getDistinctiveSignalIcon(d2);
+        return picon ? "#" + picon : "";
+      });
+      groups2.selectAll(".signal-icon-overlay").each(function(d2) {
+        var picon = getDistinctiveSignalIcon(d2);
+        var size2 = picon && getIconSize(picon);
+        var w2 = size2 ? size2.width : 12;
+        var h3 = size2 ? size2.height : 12;
+        select(this).attr("width", w2).attr("height", h3).attr("transform", "translate(" + -w2 / 2 + ", " + -(h3 + 10) + ")");
+      });
       var dgroups = groups2.selectAll(".viewfieldgroup").data(function data(d2) {
         return zoom3 >= 18 && getDirections(d2).length ? [d2] : [];
       }, fastEntityKey);
@@ -104891,6 +105499,61 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     }
   });
 
+  // modules/custom_translations.json
+  var require_custom_translations = __commonJS({
+    "modules/custom_translations.json"(exports, module) {
+      module.exports = {
+        inspector: {
+          permille_unit: "Per mille unit"
+        },
+        custom_color: {
+          custom_color_signals: {
+            description: "Color-code Signal Types",
+            tooltip: "Display different signal types using different colors"
+          },
+          custom_color_rails: {
+            description: "Color-code Rail Service Tag",
+            tooltip: "Assign different colors to common service & usage values"
+          },
+          custom_color_catenary: {
+            description: "Color-code Catenary",
+            tooltip: "Highlight catenary masts and portals in a single color to make them easier to spot"
+          }
+        },
+        feature: {
+          catenary: {
+            description: "Catenary Features",
+            tooltip: "Railway Catenary Masts & Portals"
+          }
+        },
+        signal_icons: {
+          force_signal_icons: {
+            description: "Show Signal Icons",
+            tooltip: "Always show railway signal icons, even when zoomed out"
+          }
+        },
+        issues: {
+          ormcz_usage_service_conflict: {
+            title: "Conflicting Railway Usage/Service Tags",
+            tip: "Find railways tagged with a conflicting usage and service combination",
+            message: "{feature} has both usage={usage} and service={service}, which conflicts",
+            reference: "A railway tagged usage=main or usage=branch should not also carry a service=* tag (service is only combined with usage=industrial, military, test, or tourism). Remove one of the two tags."
+          },
+          ormcz_electricity_single_direction: {
+            title: "All-Directions Sign With a Single Direction",
+            tip: 'Find "all tracks without catenary" signs tagged with only one turn direction',
+            message: "{feature} is tagged for all directions but only has turn_direction={direction} - this is likely meant to be the dedicated single-direction sign instead",
+            reference: '"V\u0161echny koleje bez trak\u010Dn\xEDho veden\xED" covers every direction at once. If only one turn_direction applies, the dedicated sign for that direction (left/right/through) is probably the correct one instead.',
+            fix: {
+              title: "Replace with the direction-specific sign",
+              annotation: "Replaced all-directions catenary sign with the direction-specific sign"
+            }
+          }
+        }
+      };
+    }
+  });
+
   // modules/globals.d.ts
   var globals_d_exports = {};
   var init_globals_d = __esm({
@@ -105067,6 +105730,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../core/validation/index.ts": () => Promise.resolve().then(() => (init_validation(), validation_exports)),
         "../core/validation/models.ts": () => Promise.resolve().then(() => (init_models(), models_exports)),
         "../core/validator.js": () => Promise.resolve().then(() => (init_validator(), validator_exports)),
+        "../custom_translations.json": () => Promise.resolve().then(() => __toESM(require_custom_translations())),
         "../geo/extent.ts": () => Promise.resolve().then(() => (init_extent(), extent_exports)),
         "../geo/geo.ts": () => Promise.resolve().then(() => (init_geo(), geo_exports)),
         "../geo/geom.ts": () => Promise.resolve().then(() => (init_geom(), geom_exports)),
@@ -105214,6 +105878,8 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../ui/fields/check.ts": () => Promise.resolve().then(() => (init_check(), check_exports)),
         "../ui/fields/combo.js": () => Promise.resolve().then(() => (init_combo(), combo_exports)),
         "../ui/fields/directional_combo.js": () => Promise.resolve().then(() => (init_directional_combo(), directional_combo_exports)),
+        "../ui/fields/incline.js": () => Promise.resolve().then(() => (init_incline(), incline_exports)),
+        "../ui/fields/incline_down.js": () => Promise.resolve().then(() => (init_incline_down(), incline_down_exports)),
         "../ui/fields/index.ts": () => Promise.resolve().then(() => (init_fields(), fields_exports)),
         "../ui/fields/input.js": () => Promise.resolve().then(() => (init_input(), input_exports)),
         "../ui/fields/localized.js": () => Promise.resolve().then(() => (init_localized(), localized_exports)),
@@ -105221,6 +105887,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../ui/fields/restrictions.js": () => Promise.resolve().then(() => (init_restrictions(), restrictions_exports)),
         "../ui/fields/roadheight.js": () => Promise.resolve().then(() => (init_roadheight(), roadheight_exports)),
         "../ui/fields/roadspeed.js": () => Promise.resolve().then(() => (init_roadspeed(), roadspeed_exports)),
+        "../ui/fields/speed_end.js": () => Promise.resolve().then(() => (init_speed_end(), speed_end_exports)),
         "../ui/fields/tag_title.ts": () => Promise.resolve().then(() => (init_tag_title(), tag_title_exports)),
         "../ui/fields/textarea.js": () => Promise.resolve().then(() => (init_textarea(), textarea_exports)),
         "../ui/fields/wikidata.js": () => Promise.resolve().then(() => (init_wikidata(), wikidata_exports)),
@@ -105366,6 +106033,8 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../validations/missing_role.ts": () => Promise.resolve().then(() => (init_missing_role(), missing_role_exports)),
         "../validations/missing_tag.ts": () => Promise.resolve().then(() => (init_missing_tag(), missing_tag_exports)),
         "../validations/mutually_exclusive_tags.ts": () => Promise.resolve().then(() => (init_mutually_exclusive_tags(), mutually_exclusive_tags_exports)),
+        "../validations/ormcz_electricity_single_direction.js": () => Promise.resolve().then(() => (init_ormcz_electricity_single_direction(), ormcz_electricity_single_direction_exports)),
+        "../validations/ormcz_usage_service_conflict.js": () => Promise.resolve().then(() => (init_ormcz_usage_service_conflict(), ormcz_usage_service_conflict_exports)),
         "../validations/osm_api_limits.ts": () => Promise.resolve().then(() => (init_osm_api_limits(), osm_api_limits_exports)),
         "../validations/outdated_tags.js": () => Promise.resolve().then(() => (init_outdated_tags(), outdated_tags_exports)),
         "../validations/private_data.ts": () => Promise.resolve().then(() => (init_private_data(), private_data_exports)),
@@ -105497,7 +106166,18 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     localizer: () => _mainLocalizer,
     t: () => _t
   });
-  var coreLocalizer, _mainLocalizer, _t;
+  function flattenTranslations(object3, accumulator = {}, prefix = "") {
+    const prefixWithADot = prefix ? `${prefix}.` : "";
+    if (typeof object3 === "object") {
+      for (let [key, value2] of Object.entries(object3)) {
+        flattenTranslations(value2, accumulator, prefixWithADot + key);
+      }
+    } else {
+      accumulator[prefix] = object3;
+    }
+    return accumulator;
+  }
+  var import_custom_translations, customTranslations, coreLocalizer, _mainLocalizer, _t;
   var init_localizer2 = __esm({
     "modules/core/localizer.ts"() {
       "use strict";
@@ -105509,6 +106189,8 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
       init_array();
       init_id();
       init_sanitize();
+      import_custom_translations = __toESM(require_custom_translations(), 1);
+      customTranslations = flattenTranslations(import_custom_translations.default);
       ;
       coreLocalizer = class {
         _dataLanguages = {};
@@ -105700,6 +106382,41 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
           if (number4 === 1) return "one";
           return "other";
         };
+        // Substitute every `{key}` token in `str` with its value from `replacements`.
+        // Shared by the normal locale-string lookup and the customTranslations
+        // fallback below, so both support the same `{token}` replacement syntax.
+        _applyReplacements = function(str, replacements, locale3) {
+          let parts = [str];
+          for (let key in replacements) {
+            const token = `{${key}}`;
+            parts = parts.flatMap((part) => {
+              if (typeof part === "object") return part;
+              return part.split(token).flatMap((p2) => [{ key }, p2]).slice(1);
+            });
+          }
+          const result2 = parts.map((part) => {
+            if (typeof part === "object") {
+              const value2 = replacements[part.key];
+              if (typeof value2 === "number") {
+                if (value2.toLocaleString) {
+                  return value2.toLocaleString(locale3 ?? void 0, {
+                    style: "decimal",
+                    useGrouping: true,
+                    minimumFractionDigits: 0
+                  });
+                } else {
+                  return value2.toString();
+                }
+              }
+              return value2;
+            }
+            return part;
+          }).filter(Boolean);
+          return {
+            texts: result2,
+            locale: locale3
+          };
+        };
         /**
         * Try to find that string in `locale` or the current `_localeCode` matching
         * the given `stringId`. If no string can be found in the requested locale,
@@ -105745,36 +106462,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
                 }
               }
               if (typeof localeString === "string") {
-                let parts = [localeString];
-                for (let key in replacements) {
-                  const token = `{${key}}`;
-                  parts = parts.flatMap((part) => {
-                    if (typeof part === "object") return part;
-                    return part.split(token).flatMap((p2) => [{ key }, p2]).slice(1);
-                  });
-                }
-                const result2 = parts.map((part) => {
-                  if (typeof part === "object") {
-                    const value2 = replacements[part.key];
-                    if (typeof value2 === "number") {
-                      if (value2.toLocaleString) {
-                        return value2.toLocaleString(locale3, {
-                          style: "decimal",
-                          useGrouping: true,
-                          minimumFractionDigits: 0
-                        });
-                      } else {
-                        return value2.toString();
-                      }
-                    }
-                    return value2;
-                  }
-                  return part;
-                }).filter(Boolean);
-                return {
-                  texts: result2,
-                  locale: locale3
-                };
+                return this._applyReplacements(localeString, replacements, locale3);
               }
             }
             return {
@@ -105791,6 +106479,16 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
             return {
               texts: [replacements.default],
               locale: null
+            };
+          }
+          if (origStringId in customTranslations) {
+            const customString = customTranslations[origStringId];
+            if (replacements) {
+              return this._applyReplacements(customString, replacements, "en");
+            }
+            return {
+              texts: [customString],
+              locale: "en"
             };
           }
           const missing = `Missing translation: ${origStringId}`;
@@ -107845,6 +108543,8 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     uiFieldEmail: () => uiFieldText,
     uiFieldHelp: () => uiFieldHelp,
     uiFieldIdentifier: () => uiFieldText,
+    uiFieldIncline: () => uiFieldIncline,
+    uiFieldInclineDown: () => uiFieldInclineDown,
     uiFieldInteger: () => uiFieldText,
     uiFieldLocalized: () => uiFieldLocalized,
     uiFieldManyCombo: () => uiFieldCombo,
@@ -107858,6 +108558,7 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     uiFieldRoadspeed: () => uiFieldRoadspeed,
     uiFieldSchedule: () => uiFieldText,
     uiFieldSemiCombo: () => uiFieldCombo,
+    uiFieldSpeedEnd: () => uiFieldSpeedEnd,
     uiFieldStructureRadio: () => uiFieldRadio,
     uiFieldTel: () => uiFieldText,
     uiFieldText: () => uiFieldText,
@@ -108011,6 +108712,8 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     validationMissingRole: () => validationMissingRole,
     validationMissingTag: () => validationMissingTag,
     validationMutuallyExclusiveTags: () => validationMutuallyExclusiveTags,
+    validationOrmczElectricitySingleDirection: () => validationOrmczElectricitySingleDirection,
+    validationOrmczUsageServiceConflict: () => validationOrmczUsageServiceConflict,
     validationOsmApiLimits: () => validationOsmApiLimits,
     validationOutdatedTags: () => validationOutdatedTags,
     validationPrivateData: () => validationPrivateData,
