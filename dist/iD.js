@@ -63783,7 +63783,7 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
     }
     function createField() {
       field.impl = uiFields[field.type](field, context).on("change", function(t4, onInput) {
-        dispatch12.call("change", field, t4, onInput);
+        dispatch12.call("change", field, field.companionTag ? applyCompanionTag(t4, field) : t4, onInput);
       });
       if (entityIDs) {
         field.entityIDs = entityIDs;
@@ -63791,6 +63791,30 @@ ${formatTag(field.key, v3, _isMulti)}` : formatTag(field.key, v3, _isMulti),
           field.impl.entityIDs(entityIDs);
         }
       }
+    }
+    function applyCompanionTag(t4, field2) {
+      var companion = field2.companionTag;
+      return function(tags) {
+        if (typeof t4 === "function") {
+          tags = t4(tags);
+        } else {
+          for (var k3 in t4) {
+            if (!k3) continue;
+            var v3 = t4[k3];
+            if (v3 !== void 0 || tags.hasOwnProperty(k3)) {
+              tags[k3] = v3;
+            }
+          }
+        }
+        var hasValue = field2.key && tags[field2.key] || field2.keys && field2.keys.some(function(key) {
+          return tags[key];
+        });
+        if (hasValue) {
+          tags[companion.key] = companion.value;
+          tags[companion.key + ":form"] = "sign";
+        }
+        return tags;
+      };
     }
     function allKeys(tags) {
       return field.allKeys(tags);
@@ -88992,6 +89016,11 @@ ${tag}` : tag;
       }
       if ((field.type === "radioVariant" || field.type === "checkVariant") && field.key) {
         allKeys.add(`${field.key}:form`);
+      }
+      const companionTag = field.companionTag;
+      if (companionTag) {
+        allKeys.add(companionTag.key);
+        allKeys.add(`${companionTag.key}:form`);
       }
       return [...allKeys];
     };

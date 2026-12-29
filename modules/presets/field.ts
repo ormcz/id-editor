@@ -119,6 +119,13 @@ export function presetField(fieldID: string, field: Field) {
         // also covers :form=sign, written alongside field.key - see uiFieldRadioVariant/uiFieldCheckVariant
         allKeys.add(`${field.key}:form`);
     }
+    // companionTag isn't tied to a specific field type - any field can
+    // declare it (see modules/ui/field.js's applyCompanionTag)
+    const companionTag = (field as unknown as { companionTag?: { key: string } }).companionTag;
+    if (companionTag) {
+        allKeys.add(companionTag.key);
+        allKeys.add(`${companionTag.key}:form`);
+    }
     return [...allKeys];
   };
 

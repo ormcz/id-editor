@@ -52,7 +52,7 @@ export function uiField(context, presetField, entityIDs, options) {
     function createField() {
         field.impl = uiFields[field.type](field, context)
             .on('change', function(t, onInput) {
-                dispatch.call('change', field, t, onInput);
+                dispatch.call('change', field, field.companionTag ? applyCompanionTag(t, field) : t, onInput);
             });
 
         if (entityIDs) {
@@ -62,6 +62,38 @@ export function uiField(context, presetField, entityIDs, options) {
                 field.impl.entityIDs(entityIDs);
             }
         }
+    }
+
+
+    // Any field type may declare `companionTag: {key, value}`, meaning:
+    // whenever this field itself ends up with a value, also write
+    // `key`=`value` and `key`:form='sign' - lets a dependent field (e.g.
+    // the backup radio sign's frequency/shape) imply its own parent
+    // toggle is set, instead of requiring the user to check that toggle
+    // first. Additive only, same convention as the speed limit table's
+    // family tags - clearing this field never removes the companion tags.
+    function applyCompanionTag(t, field) {
+        var companion = field.companionTag;
+        return function(tags) {
+            if (typeof t === 'function') {
+                tags = t(tags);
+            } else {
+                for (var k in t) {
+                    if (!k) continue;
+                    var v = t[k];
+                    if (v !== undefined || tags.hasOwnProperty(k)) {
+                        tags[k] = v;
+                    }
+                }
+            }
+            var hasValue = (field.key && tags[field.key]) ||
+                (field.keys && field.keys.some(function(key) { return tags[key]; }));
+            if (hasValue) {
+                tags[companion.key] = companion.value;
+                tags[companion.key + ':form'] = 'sign';
+            }
+            return tags;
+        };
     }
 
 
