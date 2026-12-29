@@ -7,9 +7,10 @@ export * from './directional_combo';
 export * from './incline';
 export * from './incline_down';
 export * from './localized';
+export * from './radio_variant';
 export * from './roadheight';
 export * from './roadspeed';
-export * from './speed_end';
+export * from './speed_limit_sign';
 export * from './radio';
 export * from './restrictions';
 export * from './textarea';
@@ -54,9 +55,10 @@ import { uiFieldDirectionalCombo } from './directional_combo';
 import { uiFieldIncline } from './incline';
 import { uiFieldInclineDown } from './incline_down';
 import { uiFieldLocalized } from './localized';
+import { uiFieldRadioVariant } from './radio_variant';
 import { uiFieldRoadheight } from './roadheight';
 import { uiFieldRoadspeed } from './roadspeed';
-import { uiFieldSpeedEnd } from './speed_end';
+import { uiFieldSpeedLimitSign } from './speed_limit_sign';
 import { uiFieldRestrictions } from './restrictions';
 import { uiFieldTextarea } from './textarea';
 import { uiFieldWikidata } from './wikidata';
@@ -84,12 +86,13 @@ export var uiFields = {
     number: uiFieldNumber,
     onewayCheck: uiFieldOnewayCheck,
     radio: uiFieldRadio,
+    radioVariant: uiFieldRadioVariant,
     restrictions: uiFieldRestrictions,
     roadheight: uiFieldRoadheight,
     roadspeed: uiFieldRoadspeed,
     schedule: uiFieldSchedule,
     semiCombo: uiFieldSemiCombo,
-    speedEnd: uiFieldSpeedEnd,
+    speedLimitSign: uiFieldSpeedLimitSign,
     structureRadio: uiFieldStructureRadio,
     tel: uiFieldTel,
     text: uiFieldText,

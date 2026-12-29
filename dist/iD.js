@@ -87081,6 +87081,51 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     }
   });
 
+  // modules/ui/fields/radio_variant.js
+  var radio_variant_exports = {};
+  __export(radio_variant_exports, {
+    uiFieldRadioVariant: () => uiFieldRadioVariant
+  });
+  function uiFieldRadioVariant(field, context) {
+    var dispatch12 = dispatch("change");
+    var comboField = Object.assign({}, field, { type: "combo" });
+    var combo = uiFieldCombo(comboField, context);
+    combo.on("change", function(t4) {
+      var value2 = t4[field.key];
+      dispatch12.call("change", this, function(tags) {
+        if (value2 === void 0 || value2 === "") {
+          delete tags[field.key];
+          delete tags[field.key + ":form"];
+        } else {
+          tags[field.key] = value2;
+          tags[field.key + ":form"] = "sign";
+        }
+        return tags;
+      });
+    });
+    function radioVariant(selection2) {
+      selection2.call(combo);
+    }
+    radioVariant.tags = function(tags) {
+      combo.tags(tags);
+    };
+    radioVariant.focus = function() {
+      combo.focus();
+    };
+    radioVariant.entityIDs = function(val) {
+      if (combo.entityIDs) combo.entityIDs(val);
+    };
+    return utilRebind(radioVariant, dispatch12, "on");
+  }
+  var init_radio_variant = __esm({
+    "modules/ui/fields/radio_variant.js"() {
+      "use strict";
+      init_d3_dispatch();
+      init_util();
+      init_combo();
+    }
+  });
+
   // modules/ui/fields/roadheight.js
   var roadheight_exports = {};
   __export(roadheight_exports, {
@@ -87335,127 +87380,84 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
     }
   });
 
-  // modules/ui/fields/speed_end.js
-  var speed_end_exports = {};
-  __export(speed_end_exports, {
-    uiFieldSpeedEnd: () => uiFieldSpeedEnd
+  // modules/ui/fields/speed_limit_sign.js
+  var speed_limit_sign_exports = {};
+  __export(speed_limit_sign_exports, {
+    uiFieldSpeedLimitSign: () => uiFieldSpeedLimitSign
   });
-  function uiFieldSpeedEnd(field, context) {
+  function uiFieldSpeedLimitSign(field, context) {
     var dispatch12 = dispatch("change");
-    var unitInput = select(null);
     var input = select(null);
-    var _tags;
-    var _isImperial = false;
-    var _isEnd = false;
     var formatFloat = _mainLocalizer.floatFormatter(_mainLocalizer.languageCode());
     var parseLocaleFloat = _mainLocalizer.floatParser(_mainLocalizer.languageCode());
     var metricValues = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
-    var imperialValues = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80];
-    var speedCombo = uiCombobox(context, "speedend").data(metricValues.map(comboValues));
-    var unitCombo = uiCombobox(context, "speedend-unit").data(["km/h", "mph", END_VALUE].map(comboValues));
+    var comboData = metricValues.map(comboValues);
+    if (field.allowNone) comboData = comboData.concat([comboValues(NONE_VALUE)]);
+    var speedCombo = uiCombobox(context, "speedlimitsign").data(comboData);
+    var baseKey = field.key.replace(/:speed$/, "");
     function comboValues(d2) {
       var value2 = typeof d2 === "number" ? formatFloat(d2) : d2;
-      return {
-        value: value2,
-        title: value2
-      };
+      return { value: value2, title: value2 };
     }
-    function speedEnd(selection2) {
+    function speedLimitSign(selection2) {
       var wrap3 = selection2.selectAll(".form-field-input-wrap").data([0]);
       wrap3 = wrap3.enter().append("div").attr("class", "form-field-input-wrap form-field-input-" + field.type).merge(wrap3);
-      input = wrap3.selectAll("input.speedend-number").data([0]);
-      input = input.enter().append("input").attr("type", "text").attr("class", "speedend-number").attr("id", field.domId).call(utilNoAuto).call(speedCombo).merge(input);
+      input = wrap3.selectAll("input.speedlimitsign-number").data([0]);
+      input = input.enter().append("input").attr("type", "text").attr("class", "speedlimitsign-number").attr("id", field.domId).call(utilNoAuto).call(speedCombo).merge(input);
       input.on("input", change(true)).on("change", change()).on("blur", change());
-      unitInput = wrap3.selectAll("input.speedend-unit").data([0]);
-      unitInput = unitInput.enter().append("input").attr("type", "text").attr("class", "speedend-unit").attr("aria-label", _t("inspector.speed_unit")).call(utilNoAuto).call(unitCombo).merge(unitInput);
-      unitInput.on("blur", changeUnit).on("change", changeUnit);
-    }
-    function changeUnit() {
-      var unit2 = utilGetSetValue(unitInput);
-      if (unit2 === END_VALUE) {
-        _isEnd = true;
-      } else {
-        _isEnd = false;
-        _isImperial = unit2 === "mph";
-      }
-      updateInputState();
-      change()();
-    }
-    function setUnitSuggestions() {
-      speedCombo.data((_isImperial ? imperialValues : metricValues).map(comboValues));
-    }
-    function updateInputState() {
-      setUnitSuggestions();
-      utilGetSetValue(unitInput, _isEnd ? END_VALUE : _isImperial ? "mph" : "km/h");
-      input.classed("disabled", _isEnd).attr("readonly", _isEnd ? "readonly" : null);
-      if (_isEnd) {
-        utilGetSetValue(input, "");
-      }
     }
     function change(onInput) {
       return function() {
-        var tag = {};
-        if (_isEnd) {
-          tag[field.key] = END_VALUE;
-          dispatch12.call("change", this, tag, onInput);
-          return;
-        }
         var value2 = utilGetSetValue(input).trim();
-        if (value2.toLowerCase() === END_VALUE) {
-          _isEnd = true;
-          updateInputState();
-          tag[field.key] = END_VALUE;
-          dispatch12.call("change", this, tag, onInput);
-          return;
-        }
-        if (!value2 && Array.isArray(_tags[field.key])) return;
-        if (!value2) {
-          tag[field.key] = void 0;
-        } else {
+        dispatch12.call("change", this, function(tags) {
+          if (!value2) {
+            delete tags[baseKey];
+            delete tags[field.key];
+            delete tags[baseKey + ":form"];
+            return tags;
+          }
+          if (field.allowNone && value2.toLowerCase() === NONE_VALUE) {
+            tags[baseKey] = field.variantValue;
+            tags[field.key] = NONE_VALUE;
+            tags[baseKey + ":form"] = "sign";
+            return tags;
+          }
           var rawValue = likelyRawNumberFormat.test(value2) ? parseFloat(value2) : parseLocaleFloat(value2);
           if (isNaN(rawValue)) rawValue = value2;
-          if (isNaN(rawValue) || !_isImperial) {
-            tag[field.key] = onInput ? rawValue : context.cleanTagValue(rawValue);
-          } else {
-            tag[field.key] = onInput ? rawValue + " mph" : context.cleanTagValue(rawValue + " mph");
-          }
-        }
-        dispatch12.call("change", this, tag, onInput);
+          tags[baseKey] = field.variantValue;
+          tags[field.key] = onInput ? rawValue : context.cleanTagValue(rawValue);
+          tags[baseKey + ":form"] = "sign";
+          return tags;
+        }, onInput);
       };
     }
-    speedEnd.tags = function(tags) {
-      _tags = tags;
-      var rawValue = tags[field.key];
+    speedLimitSign.tags = function(tags) {
+      var variantMatches = !tags[baseKey] || tags[baseKey] === field.variantValue;
+      var rawValue = variantMatches ? tags[field.key] : void 0;
       var value2 = rawValue;
       var isMixed = Array.isArray(value2);
       if (!isMixed) {
-        _isEnd = rawValue === END_VALUE;
-        if (_isEnd) {
-          value2 = "";
+        if (field.allowNone && rawValue === NONE_VALUE) {
+          value2 = NONE_VALUE;
         } else if (rawValue) {
-          _isImperial = typeof rawValue === "string" && rawValue.indexOf("mph") >= 0;
           value2 = parseInt(rawValue, 10);
           value2 = isNaN(value2) ? rawValue : formatFloat(value2);
         } else {
-          _isImperial = false;
+          value2 = "";
         }
-      } else {
-        _isEnd = false;
-        _isImperial = false;
       }
-      updateInputState();
       utilGetSetValue(input, typeof value2 === "string" ? value2 : "").attr("title", isMixed ? value2.filter(Boolean).join("\n") : null).attr("placeholder", isMixed ? _t("inspector.multiple_values") : field.placeholder()).classed("mixed", isMixed);
     };
-    speedEnd.focus = function() {
+    speedLimitSign.focus = function() {
       input.node().focus();
     };
-    speedEnd.entityIDs = function() {
+    speedLimitSign.entityIDs = function() {
     };
-    return utilRebind(speedEnd, dispatch12, "on");
+    return utilRebind(speedLimitSign, dispatch12, "on");
   }
-  var END_VALUE;
-  var init_speed_end = __esm({
-    "modules/ui/fields/speed_end.js"() {
+  var NONE_VALUE;
+  var init_speed_limit_sign = __esm({
+    "modules/ui/fields/speed_limit_sign.js"() {
       "use strict";
       init_d3_dispatch();
       init_d3_selection();
@@ -87463,7 +87465,7 @@ ${_mainLocalizer.t_html("settings.custom_background.instructions.license_disclai
       init_localizer2();
       init_util();
       init_input();
-      END_VALUE = "end";
+      NONE_VALUE = "none";
     }
   });
 
@@ -88720,12 +88722,13 @@ ${tag}` : tag;
     uiFieldNumber: () => uiFieldText,
     uiFieldOnewayCheck: () => uiFieldCheck,
     uiFieldRadio: () => uiFieldRadio,
+    uiFieldRadioVariant: () => uiFieldRadioVariant,
     uiFieldRestrictions: () => uiFieldRestrictions,
     uiFieldRoadheight: () => uiFieldRoadheight,
     uiFieldRoadspeed: () => uiFieldRoadspeed,
     uiFieldSchedule: () => uiFieldText,
     uiFieldSemiCombo: () => uiFieldCombo,
-    uiFieldSpeedEnd: () => uiFieldSpeedEnd,
+    uiFieldSpeedLimitSign: () => uiFieldSpeedLimitSign,
     uiFieldStructureRadio: () => uiFieldRadio,
     uiFieldTel: () => uiFieldText,
     uiFieldText: () => uiFieldText,
@@ -88749,9 +88752,10 @@ ${tag}` : tag;
       init_incline();
       init_incline_down();
       init_localized();
+      init_radio_variant();
       init_roadheight();
       init_roadspeed();
-      init_speed_end();
+      init_speed_limit_sign();
       init_radio();
       init_restrictions();
       init_textarea();
@@ -88767,9 +88771,10 @@ ${tag}` : tag;
       init_incline();
       init_incline_down();
       init_localized();
+      init_radio_variant();
       init_roadheight();
       init_roadspeed();
-      init_speed_end();
+      init_speed_limit_sign();
       init_restrictions();
       init_textarea();
       init_wikidata();
@@ -88796,12 +88801,13 @@ ${tag}` : tag;
         number: uiFieldText,
         onewayCheck: uiFieldCheck,
         radio: uiFieldRadio,
+        radioVariant: uiFieldRadioVariant,
         restrictions: uiFieldRestrictions,
         roadheight: uiFieldRoadheight,
         roadspeed: uiFieldRoadspeed,
         schedule: uiFieldText,
         semiCombo: uiFieldCombo,
-        speedEnd: uiFieldSpeedEnd,
+        speedLimitSign: uiFieldSpeedLimitSign,
         structureRadio: uiFieldRadio,
         tel: uiFieldText,
         text: uiFieldText,
@@ -88853,6 +88859,14 @@ ${tag}` : tag;
       if (field.type === "multiCombo" && field.key && tags) {
         const prefix = field.key + (field.key.endsWith(":") ? "" : ":");
         Object.keys(tags).filter((k3) => k3.startsWith(prefix)).forEach((key) => allKeys.add(key));
+      }
+      if (field.type === "speedLimitSign" && field.key) {
+        const baseKey = field.key.replace(/:speed$/, "");
+        allKeys.add(baseKey);
+        allKeys.add(`${baseKey}:form`);
+      }
+      if (field.type === "radioVariant" && field.key) {
+        allKeys.add(`${field.key}:form`);
       }
       return [...allKeys];
     };
@@ -105884,10 +105898,11 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
         "../ui/fields/input.js": () => Promise.resolve().then(() => (init_input(), input_exports)),
         "../ui/fields/localized.js": () => Promise.resolve().then(() => (init_localized(), localized_exports)),
         "../ui/fields/radio.js": () => Promise.resolve().then(() => (init_radio(), radio_exports)),
+        "../ui/fields/radio_variant.js": () => Promise.resolve().then(() => (init_radio_variant(), radio_variant_exports)),
         "../ui/fields/restrictions.js": () => Promise.resolve().then(() => (init_restrictions(), restrictions_exports)),
         "../ui/fields/roadheight.js": () => Promise.resolve().then(() => (init_roadheight(), roadheight_exports)),
         "../ui/fields/roadspeed.js": () => Promise.resolve().then(() => (init_roadspeed(), roadspeed_exports)),
-        "../ui/fields/speed_end.js": () => Promise.resolve().then(() => (init_speed_end(), speed_end_exports)),
+        "../ui/fields/speed_limit_sign.js": () => Promise.resolve().then(() => (init_speed_limit_sign(), speed_limit_sign_exports)),
         "../ui/fields/tag_title.ts": () => Promise.resolve().then(() => (init_tag_title(), tag_title_exports)),
         "../ui/fields/textarea.js": () => Promise.resolve().then(() => (init_textarea(), textarea_exports)),
         "../ui/fields/wikidata.js": () => Promise.resolve().then(() => (init_wikidata(), wikidata_exports)),
@@ -108553,12 +108568,13 @@ this.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e3.byteLength}`), e3.tif
     uiFieldNumber: () => uiFieldText,
     uiFieldOnewayCheck: () => uiFieldCheck,
     uiFieldRadio: () => uiFieldRadio,
+    uiFieldRadioVariant: () => uiFieldRadioVariant,
     uiFieldRestrictions: () => uiFieldRestrictions,
     uiFieldRoadheight: () => uiFieldRoadheight,
     uiFieldRoadspeed: () => uiFieldRoadspeed,
     uiFieldSchedule: () => uiFieldText,
     uiFieldSemiCombo: () => uiFieldCombo,
-    uiFieldSpeedEnd: () => uiFieldSpeedEnd,
+    uiFieldSpeedLimitSign: () => uiFieldSpeedLimitSign,
     uiFieldStructureRadio: () => uiFieldRadio,
     uiFieldTel: () => uiFieldText,
     uiFieldText: () => uiFieldText,
