@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="6" height="12.972973" viewBox="0 0 111 240">
-<rect width="111" height="240" fill="#000000"/>
-<polygon fill="#ffffff" points="55.5,17 94,80 71,80 71,223 40,223 40,80 17,80"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="6" height="12.972973" viewBox="0 0 6 12.972973">
+<rect width="6" height="12.972973" fill="#000000"/>
+<polygon fill="#ffffff" points="3,0.918919 5.081081,4.324324 3.837838,4.324324 3.837838,12.054054 2.162162,12.054054 2.162162,4.324324 0.918919,4.324324"/>
 </svg>
