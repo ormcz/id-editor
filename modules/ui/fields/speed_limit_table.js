@@ -165,7 +165,7 @@ export function uiFieldSpeedLimitTable(field, context) {
                 if (!value) {
                     // a sibling row can share this same base key with a
                     // different variantValue (e.g. "N s pruhy" and "Horní N"
-                    // both resolve to railway:signal:speed_limit:fast) - only
+                    // both resolve to railway:signal:speed_limit:cant_deficiency) - only
                     // clear it if THIS row's own variant is the one actually
                     // stored there, so blanking an already-blank sibling
                     // field doesn't wipe out the other row's value
@@ -231,7 +231,7 @@ export function uiFieldSpeedLimitTable(field, context) {
 
                 var base = cellBaseKey(column, cell);
                 // a sibling row can share this same base key with a
-                // different variantValue (e.g. the two alternate "fast"
+                // different variantValue (e.g. the two alternate "cant_deficiency"
                 // rychlostnik signs) - only show a value here when this
                 // row's own variant is the one actually present
                 var variantMatches = !tags[base] || tags[base] === cell.variantValue;
