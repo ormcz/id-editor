@@ -74,6 +74,126 @@ function resolveSpeedIcon(iconSet: string, speedVal: TagValue): string {
   return `iD-ormcz-signal-speed-${iconSet}-unknown`;
 }
 
+// A `turn_direction` tag is a semiCombo (semicolon-separated list of
+// left/right/through) - one arrow icon per selected direction, in the
+// order they appear in the tag.
+function turnDirectionIcons(val: TagValue | undefined): string[] {
+  if (typeof val !== 'string' || !val) return [];
+  return val.split(';').filter(Boolean).map(dir => `iD-ormcz-signal-turn-${dir}`);
+}
+
+type IconStackRule = { key: string; variants: Record<string, string> };
+type TagIconRule = { key: string; value?: string; icon: string };
+
+// Builds the full ordered icon stack for an entity: a "base" icon or icon
+// group (the sign itself, resolved either from `iconStack` variant rules,
+// a `tagIcons` shape-variant lookup, or the preset's own fixed `icon`),
+// surrounded by a handful of decorators derived purely from the entity's
+// own tags - so presets never have to author these explicitly:
+//   - "shortened braking distance": any `<family>:shortened=yes`, at the
+//     very top, for every sign family alike.
+//   - "applies immediately": `railway:signal:speed_limit:immediate=yes`,
+//     speed-limit specific, sitting just below the distant group (if any).
+//   - turn direction arrows: any `<family>:turn_direction`, normally at
+//     the very bottom - except on a combined speed-limit/distant entity,
+//     where the distant sign's own arrows sit right below the distant
+//     icons instead, and only the speed-limit sign's arrows go to the
+//     very bottom.
+//   - Pískejte's nearby crossing position(s): one generic marker per
+//     semicolon-separated entry, at the very top.
+function resolveDecoratedIconStack(
+  preset: presetPreset,
+  tags: Tags,
+  iconStackRules: IconStackRule[] | undefined,
+  tagIconRules: TagIconRule[] | undefined
+): string[] {
+  let base: string[] = [];
+  let distantCount = 0; // leading base icons sourced from *_distant rules
+  if (iconStackRules) {
+    let sawNonDistant = false;
+    for (const rule of iconStackRules) {
+      const variantVal = tags[rule.key];
+      if (variantVal === undefined) continue;
+      const iconSet = rule.variants[variantVal];
+      if (!iconSet) continue;
+      const speedVal = tags[`${rule.key}:speed`];
+      if (speedVal === undefined) continue;
+      base.push(resolveSpeedIcon(iconSet, speedVal));
+      if (rule.key.includes(':speed_limit_distant:') && !sawNonDistant) {
+        distantCount++;
+      } else {
+        sawNonDistant = true;
+      }
+    }
+  }
+
+  if (!base.length && tagIconRules) {
+    for (const rule of tagIconRules) {
+      const val = tags[rule.key];
+      if (val === undefined) continue;
+      if (rule.value !== undefined && val !== rule.value) continue;
+      base = [rule.icon];
+      break;
+    }
+  }
+
+  if (!base.length) {
+    base = preset.icon ? [preset.icon] : [];
+  }
+  if (!base.length) return [];
+
+  // every railway:signal:<family> key this preset's own `tags` requires -
+  // lets the decorators below apply generically to any sign without each
+  // preset having to declare them itself
+  const familyPrefixes = Object.keys(preset.tags || {}).filter(k => /^railway:signal:[a-z_]+$/.test(k));
+  const isSpeedLimitCombo = familyPrefixes.includes('railway:signal:speed_limit') &&
+    familyPrefixes.includes('railway:signal:speed_limit_distant');
+
+  const top: string[] = [];
+
+  const crossingVal = tags['railway:signal:whistle:crossing_position'];
+  if (typeof crossingVal === 'string' && crossingVal) {
+    const count = crossingVal.split(';').filter(Boolean).length;
+    for (let i = 0; i < count; i++) top.push('iD-ormcz-signal-crossing-position');
+  }
+
+  if (familyPrefixes.some(prefix => tags[`${prefix}:shortened`] === 'yes')) {
+    top.push('iD-ormcz-signal-shortened');
+  }
+
+  // sits between the distant group and the speed-limit group when both
+  // are present (the combo preset); elsewhere this never fires since
+  // these two tags only ever apply to speed-limit presets
+  const betweenGroups: string[] = [];
+  if (isSpeedLimitCombo) {
+    betweenGroups.push(...turnDirectionIcons(tags['railway:signal:speed_limit_distant:turn_direction']));
+  }
+  if (tags['railway:signal:speed_limit:immediate'] === 'yes') {
+    betweenGroups.push('iD-ormcz-signal-speed-immediate');
+  }
+
+  const bottom: string[] = [];
+  for (const prefix of familyPrefixes) {
+    // the combo preset's two turn_direction tags get custom placement
+    // above/below instead of the generic bottom-of-stack treatment
+    if (isSpeedLimitCombo && (prefix === 'railway:signal:speed_limit' || prefix === 'railway:signal:speed_limit_distant')) {
+      continue;
+    }
+    bottom.push(...turnDirectionIcons(tags[`${prefix}:turn_direction`]));
+  }
+  if (isSpeedLimitCombo) {
+    bottom.push(...turnDirectionIcons(tags['railway:signal:speed_limit:turn_direction']));
+  }
+
+  return [
+    ...top,
+    ...base.slice(0, distantCount),
+    ...betweenGroups,
+    ...base.slice(distantCount),
+    ...bottom
+  ];
+}
+
 //
 // `presetPreset` decorates a given `preset` Object
 // with some extra methods for searching and matching geometry
@@ -103,23 +223,14 @@ export function presetPreset(
   // just `[icon]`, but a preset with `iconStack` rules (e.g. a sign preset
   // covering several physical sign variants, each displaying its own
   // number) returns one real, number-bearing icon per variant that's
-  // actually present, in the rules' own priority order.
+  // actually present, in the rules' own priority order. On top of that
+  // "base" icon (or icon group), a handful of generic decorators get added
+  // purely from the entity's own tags - see resolveDecoratedIconStack.
   const iconStackRules = (preset as { iconStack?: { key: string; variants: Record<string, string> }[] }).iconStack;
+  const tagIconRules = (preset as { tagIcons?: { key: string; value?: string; icon: string }[] }).tagIcons;
   _this.iconStack = (tags?: Tags): string[] => {
-    if (iconStackRules && tags) {
-      const result: string[] = [];
-      for (const rule of iconStackRules) {
-        const variantVal = tags[rule.key];
-        if (variantVal === undefined) continue;
-        const iconSet = rule.variants[variantVal];
-        if (!iconSet) continue;
-        const speedVal = tags[`${rule.key}:speed`];
-        if (speedVal === undefined) continue;
-        result.push(resolveSpeedIcon(iconSet, speedVal));
-      }
-      if (result.length) return result;
-    }
-    return _this.icon ? [_this.icon] : [];
+    if (!tags) return _this.icon ? [_this.icon] : [];
+    return resolveDecoratedIconStack(_this, tags, iconStackRules, tagIconRules);
   };
 
   _this.originalTerms = preset.terms || [];

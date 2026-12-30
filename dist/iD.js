@@ -89057,6 +89057,79 @@ ${tag}` : tag;
     }
     return `iD-ormcz-signal-speed-${iconSet}-unknown`;
   }
+  function turnDirectionIcons(val) {
+    if (typeof val !== "string" || !val) return [];
+    return val.split(";").filter(Boolean).map((dir) => `iD-ormcz-signal-turn-${dir}`);
+  }
+  function resolveDecoratedIconStack(preset, tags, iconStackRules, tagIconRules) {
+    let base = [];
+    let distantCount = 0;
+    if (iconStackRules) {
+      let sawNonDistant = false;
+      for (const rule of iconStackRules) {
+        const variantVal = tags[rule.key];
+        if (variantVal === void 0) continue;
+        const iconSet = rule.variants[variantVal];
+        if (!iconSet) continue;
+        const speedVal = tags[`${rule.key}:speed`];
+        if (speedVal === void 0) continue;
+        base.push(resolveSpeedIcon(iconSet, speedVal));
+        if (rule.key.includes(":speed_limit_distant:") && !sawNonDistant) {
+          distantCount++;
+        } else {
+          sawNonDistant = true;
+        }
+      }
+    }
+    if (!base.length && tagIconRules) {
+      for (const rule of tagIconRules) {
+        const val = tags[rule.key];
+        if (val === void 0) continue;
+        if (rule.value !== void 0 && val !== rule.value) continue;
+        base = [rule.icon];
+        break;
+      }
+    }
+    if (!base.length) {
+      base = preset.icon ? [preset.icon] : [];
+    }
+    if (!base.length) return [];
+    const familyPrefixes = Object.keys(preset.tags || {}).filter((k3) => /^railway:signal:[a-z_]+$/.test(k3));
+    const isSpeedLimitCombo = familyPrefixes.includes("railway:signal:speed_limit") && familyPrefixes.includes("railway:signal:speed_limit_distant");
+    const top = [];
+    const crossingVal = tags["railway:signal:whistle:crossing_position"];
+    if (typeof crossingVal === "string" && crossingVal) {
+      const count3 = crossingVal.split(";").filter(Boolean).length;
+      for (let i3 = 0; i3 < count3; i3++) top.push("iD-ormcz-signal-crossing-position");
+    }
+    if (familyPrefixes.some((prefix) => tags[`${prefix}:shortened`] === "yes")) {
+      top.push("iD-ormcz-signal-shortened");
+    }
+    const betweenGroups = [];
+    if (isSpeedLimitCombo) {
+      betweenGroups.push(...turnDirectionIcons(tags["railway:signal:speed_limit_distant:turn_direction"]));
+    }
+    if (tags["railway:signal:speed_limit:immediate"] === "yes") {
+      betweenGroups.push("iD-ormcz-signal-speed-immediate");
+    }
+    const bottom = [];
+    for (const prefix of familyPrefixes) {
+      if (isSpeedLimitCombo && (prefix === "railway:signal:speed_limit" || prefix === "railway:signal:speed_limit_distant")) {
+        continue;
+      }
+      bottom.push(...turnDirectionIcons(tags[`${prefix}:turn_direction`]));
+    }
+    if (isSpeedLimitCombo) {
+      bottom.push(...turnDirectionIcons(tags["railway:signal:speed_limit:turn_direction"]));
+    }
+    return [
+      ...top,
+      ...base.slice(0, distantCount),
+      ...betweenGroups,
+      ...base.slice(distantCount),
+      ...bottom
+    ];
+  }
   function presetPreset(presetID, preset, addable, allFields = {}, allPresets = {}) {
     allFields = allFields || {};
     allPresets = allPresets || {};
@@ -89069,21 +89142,10 @@ ${tag}` : tag;
     _this.id = presetID;
     _this.safeid = utilSafeClassName(presetID);
     const iconStackRules = preset.iconStack;
+    const tagIconRules = preset.tagIcons;
     _this.iconStack = (tags) => {
-      if (iconStackRules && tags) {
-        const result2 = [];
-        for (const rule of iconStackRules) {
-          const variantVal = tags[rule.key];
-          if (variantVal === void 0) continue;
-          const iconSet = rule.variants[variantVal];
-          if (!iconSet) continue;
-          const speedVal = tags[`${rule.key}:speed`];
-          if (speedVal === void 0) continue;
-          result2.push(resolveSpeedIcon(iconSet, speedVal));
-        }
-        if (result2.length) return result2;
-      }
-      return _this.icon ? [_this.icon] : [];
+      if (!tags) return _this.icon ? [_this.icon] : [];
+      return resolveDecoratedIconStack(_this, tags, iconStackRules, tagIconRules);
     };
     _this.originalTerms = preset.terms || [];
     _this.originalName = preset.name || "";
