@@ -74,6 +74,24 @@ function resolveSpeedIcon(iconSet: string, speedVal: TagValue): string {
   return `iD-ormcz-signal-speed-${iconSet}-unknown`;
 }
 
+const SLOPE_UP_RE = /^(2\.5|5|[1-5][05]|60)\s*‰?$/;
+const SLOPE_DOWN_RE = /^-\s*(2\.5|5|[1-5][05]|60)\s*‰?$/;
+
+// Resolves a slope sign's incline tag to its numbered icon variant when it
+// falls on the real sign grid (2.5, 5, 10, ..., 60 ‰), falling back to the
+// base (unknown-number) icon otherwise.
+function resolveSlopeIcon(baseIcon: string, inclineVal: TagValue | undefined): string {
+  if (typeof inclineVal !== 'string' || !inclineVal) return baseIcon;
+  const trimmed = inclineVal.trim();
+  const match = baseIcon === 'iD-ormcz-signal-slope-up'
+    ? SLOPE_UP_RE.exec(trimmed)
+    : baseIcon === 'iD-ormcz-signal-slope-down'
+      ? SLOPE_DOWN_RE.exec(trimmed)
+      : null;
+  if (!match) return baseIcon;
+  return `${baseIcon}-${match[1].replace('.', '_')}`;
+}
+
 // A `turn_direction` tag is a semiCombo (semicolon-separated list of
 // left/right/through) - one arrow icon per selected direction, in the
 // order they appear in the tag.
@@ -137,8 +155,11 @@ function resolveDecoratedIconStack(
     }
   }
 
-  if (!base.length) {
-    base = preset.icon ? [preset.icon] : [];
+  if (!base.length && preset.icon) {
+    const resolved = (preset.icon === 'iD-ormcz-signal-slope-up' || preset.icon === 'iD-ormcz-signal-slope-down')
+      ? resolveSlopeIcon(preset.icon, tags['railway:signal:slope:incline'])
+      : preset.icon;
+    base = [resolved];
   }
   if (!base.length) return [];
 

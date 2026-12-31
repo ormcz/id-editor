@@ -89057,6 +89057,13 @@ ${tag}` : tag;
     }
     return `iD-ormcz-signal-speed-${iconSet}-unknown`;
   }
+  function resolveSlopeIcon(baseIcon, inclineVal) {
+    if (typeof inclineVal !== "string" || !inclineVal) return baseIcon;
+    const trimmed = inclineVal.trim();
+    const match = baseIcon === "iD-ormcz-signal-slope-up" ? SLOPE_UP_RE.exec(trimmed) : baseIcon === "iD-ormcz-signal-slope-down" ? SLOPE_DOWN_RE.exec(trimmed) : null;
+    if (!match) return baseIcon;
+    return `${baseIcon}-${match[1].replace(".", "_")}`;
+  }
   function turnDirectionIcons(val) {
     if (typeof val !== "string" || !val) return [];
     return val.split(";").filter(Boolean).map((dir) => `iD-ormcz-signal-turn-${dir}`);
@@ -89090,8 +89097,9 @@ ${tag}` : tag;
         break;
       }
     }
-    if (!base.length) {
-      base = preset.icon ? [preset.icon] : [];
+    if (!base.length && preset.icon) {
+      const resolved = preset.icon === "iD-ormcz-signal-slope-up" || preset.icon === "iD-ormcz-signal-slope-down" ? resolveSlopeIcon(preset.icon, tags["railway:signal:slope:incline"]) : preset.icon;
+      base = [resolved];
     }
     if (!base.length) return [];
     const familyPrefixes = Object.keys(preset.tags || {}).filter((k3) => /^railway:signal:[a-z_]+$/.test(k3));
@@ -89340,6 +89348,7 @@ ${tag}` : tag;
     }
     return _this;
   }
+  var SLOPE_UP_RE, SLOPE_DOWN_RE;
   var init_preset = __esm({
     "modules/presets/preset.ts"() {
       "use strict";
@@ -89348,6 +89357,8 @@ ${tag}` : tag;
       init_util();
       init_util4();
       init_location_manager();
+      SLOPE_UP_RE = /^(2\.5|5|[1-5][05]|60)\s*‰?$/;
+      SLOPE_DOWN_RE = /^-\s*(2\.5|5|[1-5][05]|60)\s*‰?$/;
     }
   });
 
